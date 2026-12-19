@@ -1,0 +1,25 @@
+# CertifyOne
+One origin via Nginx or Next rewrites. Browser → Next App Router + React Query → /api Express → Prisma → PostgreSQL. Redis backs limits and BullMQ delivery. Private scanned files go to S3. Razorpay signs raw events. SMTP delivers account links and status mail.
+## Relationships and boundaries
+Users ↔ roles ↔ permissions. Users own sessions, one-use tokens, tickets → messages, notifications and applications. Category → service → ordered fields. Service references a template. Draft creation freezes service, template and pricing. Application → responses, files, history, assignments, calls, one order → attempts → refund. Unique provider event IDs protect replay. Application → certificate revisions → download logs. Audit entries identify actors. Settings store public content and policy.
+## API plan
+POST /api/auth/{register,login,refresh,logout,verify,forgot,reset,change}. GET /api/me, /services, /verify/:code. POST /applications, /applications/:id/{save,submit,file,assign,call,status,order,issue}. POST /payments/{verify,webhook}. Staff resources under /admin. Scoped reads enforce ownership or assignment.
+## State machine
+DRAFT → SUBMITTED → UNDER_REVIEW ↔ FOLLOW_UP_PENDING → USER_CONFIRMED → PAYMENT_PENDING → PAID_PENDING_APPROVAL → APPROVED → CERTIFICATE_PROCESSING → CERTIFICATE_ISSUED. Corrections return through ACTION_REQUIRED to review or paid approval. Prepayment cancellation and rejection close cases. Paid rejection starts full refund. Reissue invalidates prior revision.
+## Delivery checklist
+1. Scaffold and dependency checks
+2. Schema and migration
+3. Identity and permissions
+4. Responsive public pages
+5. Catalogue and form configuration
+6. Drafts and customer workspace
+7. Staff workspace and assignment
+8. Calls and corrections
+9. Orders and settlement
+10. Decisions and refunds
+11. Issuance and delivery
+12. Public verification
+13. Messaging and reporting
+14. Security and regression checks
+15. Containers and operations
+Gate each increment with available migrations, lint, typechecks, tests and build. Record gaps in README.

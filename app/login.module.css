@@ -1,0 +1,164 @@
+.screen {
+  min-height: 75vh;
+  display: grid;
+  place-items: center;
+  padding: clamp(32px, 5vw, 80px) 4%;
+  background:
+    radial-gradient(at 90% 90%, #dff8f8, transparent 48%),
+    linear-gradient(130deg, #e5eeff, #f8faff 60%);
+}
+.card {
+  width: min(100%, 1000px);
+  display: grid;
+  grid-template-columns: 46% 54%;
+  background: white;
+  border-radius: 26px;
+  box-shadow:
+    0 22px 65px #1539791a,
+    0 2px 6px #15397909;
+  overflow: hidden;
+}
+.art {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  color: white;
+  padding: 32px;
+  background:
+    url("/login-certificate.svg") center 36% / 100% auto no-repeat,
+    radial-gradient(ellipse at 75% 20%, #2888ff, transparent 62%),
+    linear-gradient(150deg, #0646ee, #062493);
+}
+.art p {
+  margin-top: 280px;
+  font-size: clamp(30px, 3vw, 38px);
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+  font-weight: 750;
+}
+.art span {
+  margin-top: 15px;
+  max-width: 325px;
+  line-height: 1.65;
+  color: #deebff;
+}
+.content {
+  padding: 54px clamp(32px, 5vw, 72px) 36px;
+  color: #566782;
+}
+.content h1 {
+  color: var(--ink);
+  margin-bottom: 8px;
+  font-size: clamp(30px, 3vw, 38px);
+}
+.content form {
+  display: grid;
+  gap: 22px;
+  margin: 32px 0 24px;
+  font-size: 14px;
+}
+.content label {
+  color: #182949;
+}
+.content a {
+  color: #043bdb;
+  font-weight: 620;
+}
+.content a:hover {
+  text-decoration: underline;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.row a {
+  font-size: 13px;
+}
+.field {
+  position: relative;
+  margin-top: 8px;
+  color: #697d9a;
+}
+.field > svg {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  pointer-events: none;
+}
+.field input {
+  height: 51px;
+  padding-left: 46px;
+  border-radius: 10px;
+  border-color: #ccd6e6;
+  color: var(--ink);
+  font-size: 16px;
+}
+.field input[name="password"] {
+  padding-right: 48px;
+}
+.field input::placeholder {
+  color: #74839a;
+  font-size: 14px;
+}
+.field input:focus {
+  outline: 3px solid #e0ebff;
+  border-color: var(--blue);
+}
+.field button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  padding: 0 13px;
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+.field button:hover {
+  color: var(--blue);
+}
+.submit {
+  margin-top: 4px;
+  min-height: 51px;
+  border-radius: 10px;
+  font-size: 16px;
+  box-shadow: 0 6px 14px #003cec26;
+}
+.signup,
+.legal {
+  text-align: center;
+  font-size: 14px;
+}
+.legal {
+  border-top: 1px solid #e6ebf3;
+  padding-top: 20px;
+  margin-top: 26px;
+  font-size: 13px;
+}
+.legal a {
+  color: inherit;
+  font-weight: 500;
+  margin: 0 7px;
+}
+@media (max-width: 760px) {
+  .screen {
+    padding: 26px 4%;
+  }
+  .card {
+    display: block;
+    max-width: 470px;
+    border-radius: 20px;
+  }
+  .art {
+    display: none;
+  }
+  .content {
+    padding: 36px clamp(18px, 6vw, 40px) 24px;
+    border-top: 5px solid var(--blue);
+  }
+  .content form {
+    margin-top: 26px;
+    gap: 18px;
+  }
+}

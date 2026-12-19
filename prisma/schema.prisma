@@ -1,0 +1,416 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String                   @id @default(cuid())
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  name                    String
+  email                   String                   @unique
+  mobile                  String
+  password                String
+  active                  Boolean                  @default(true)
+  verified                Boolean                  @default(false)
+  consent                 DateTime                 @default(now())
+  mfa                     String?
+  userRoles               UserRole[]
+  refreshSessions         RefreshSession[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  certificateApplications CertificateApplication[]
+  applicationAssignments  ApplicationAssignment[]
+  applicationFollowUps    ApplicationFollowUp[]
+  certificateDownloadLogs CertificateDownloadLog[]
+  notifications           Notification[]
+  supportTickets          SupportTicket[]
+  supportMessages         SupportMessage[]
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  name            String           @unique
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+}
+
+model Permission {
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  name            String           @unique
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RefreshSession {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  digest    String   @unique
+  expires   DateTime
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  digest    String   @unique
+  expires   DateTime
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  digest    String   @unique
+  expires   DateTime
+
+  @@index([userId])
+}
+
+model CertificateCategory {
+  id                  String               @id @default(cuid())
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  name                String               @unique
+  certificateServices CertificateService[]
+}
+
+model CertificateTemplate {
+  id                  String               @id @default(cuid())
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  title               String
+  issuer              String
+  signatory           String
+  days                Int?
+  fields              String[]
+  certificateServices CertificateService[]
+}
+
+model CertificateService {
+  id                      String                   @id @default(cuid())
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  categoryId              String
+  category                CertificateCategory      @relation(fields: [categoryId], references: [id])
+  templateId              String
+  template                CertificateTemplate      @relation(fields: [templateId], references: [id])
+  code                    String                   @unique
+  name                    String
+  description             String
+  thumbnail               String
+  eligibility             String
+  instructions            String
+  processing              String
+  fee                     Int
+  tax                     Int
+  active                  Boolean                  @default(false)
+  certificateFormFields   CertificateFormField[]
+  certificateApplications CertificateApplication[]
+
+  @@index([categoryId])
+  @@index([templateId])
+}
+
+model CertificateFormField {
+  id        String             @id @default(cuid())
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  serviceId String
+  service   CertificateService @relation(fields: [serviceId], references: [id])
+  key       String
+  label     String
+  kind      String
+  required  Boolean
+  options   String[]
+  position  Int
+  min       Int?
+  max       Int?
+
+  @@unique([serviceId, key])
+  @@index([serviceId])
+}
+
+model CertificateApplication {
+  id                        String                     @id @default(cuid())
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  userId                    String
+  user                      User                       @relation(fields: [userId], references: [id])
+  serviceId                 String
+  service                   CertificateService         @relation(fields: [serviceId], references: [id])
+  number                    String                     @unique
+  status                    String
+  snapshot                  Json
+  submitted                 DateTime?
+  assigneeId                String?
+  applicationFieldResponses ApplicationFieldResponse[]
+  applicationDocuments      ApplicationDocument[]
+  applicationStatusHistorys ApplicationStatusHistory[]
+  applicationAssignments    ApplicationAssignment[]
+  applicationFollowUps      ApplicationFollowUp[]
+  paymentOrder              PaymentOrder?
+  issuedCertificates        IssuedCertificate[]
+
+  @@index([userId])
+  @@index([serviceId])
+  @@index([status, createdAt])
+  @@index([assigneeId])
+}
+
+model ApplicationFieldResponse {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  key           String
+  value         String
+
+  @@unique([applicationId, key])
+  @@index([applicationId])
+}
+
+model ApplicationDocument {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  key           String
+  path          String                 @unique
+  name          String
+
+  @@unique([applicationId, key])
+  @@index([applicationId])
+}
+
+model ApplicationStatusHistory {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  previous      String?
+  status        String
+  actor         String
+  remarks       String
+
+  @@index([applicationId])
+}
+
+model ApplicationAssignment {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  staffId       String
+  staff         User                   @relation(fields: [staffId], references: [id])
+  actor         String
+
+  @@index([applicationId])
+  @@index([staffId])
+}
+
+model ApplicationFollowUp {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  staffId       String
+  staff         User                   @relation(fields: [staffId], references: [id])
+  called        DateTime
+  outcome       String
+  notes         String
+  next          DateTime?
+
+  @@index([applicationId])
+  @@index([staffId])
+  @@index([next])
+}
+
+model PaymentOrder {
+  id            String                 @id @default(cuid())
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  applicationId String                 @unique
+  application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  provider      String                 @unique
+  amount        Int
+  status        String
+  payments      Payment[]
+
+  @@index([applicationId])
+}
+
+model Payment {
+  id        String       @id @default(cuid())
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  orderId   String
+  order     PaymentOrder @relation(fields: [orderId], references: [id])
+  provider  String       @unique
+  amount    Int
+  status    String
+  refund    Refund?
+
+  @@index([orderId])
+}
+
+model PaymentWebhookEvent {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  event     String   @unique
+  kind      String
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  paymentId String   @unique
+  payment   Payment  @relation(fields: [paymentId], references: [id])
+  provider  String?  @unique
+  amount    Int
+  status    String
+
+  @@index([paymentId])
+}
+
+model IssuedCertificate {
+  id                      String                   @id @default(cuid())
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  applicationId           String
+  application             CertificateApplication   @relation(fields: [applicationId], references: [id])
+  number                  String                   @unique
+  code                    String                   @unique
+  path                    String
+  expires                 DateTime?
+  revoked                 DateTime?
+  activeKey               String?                  @unique
+  certificateDownloadLogs CertificateDownloadLog[]
+
+  @@index([applicationId])
+}
+
+model CertificateDownloadLog {
+  id            String            @id @default(cuid())
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  certificateId String
+  certificate   IssuedCertificate @relation(fields: [certificateId], references: [id])
+  userId        String
+  user          User              @relation(fields: [userId], references: [id])
+
+  @@index([certificateId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  message   String
+  read      Boolean  @default(false)
+  sent      Boolean  @default(false)
+
+  @@index([userId])
+}
+
+model SupportTicket {
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  subject         String
+  closed          Boolean          @default(false)
+  supportMessages SupportMessage[]
+
+  @@index([userId])
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id])
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  body      String
+
+  @@index([ticketId])
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  actor     String
+  action    String
+  target    String
+
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  key       String   @unique
+  value     String
+}

@@ -1,0 +1,71 @@
+"use client";
+import axios from "axios";
+import { useQuery, QueryClient } from "@tanstack/react-query";
+export const client = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+});
+export const api = axios.create({
+  baseURL: "/api",
+  headers: { "X-Portal": "1" },
+});
+let refreshing: Promise<any> | undefined;
+api.interceptors.response.use(
+  (r) => r,
+  async (e) => {
+    const c = e.config;
+    if (e.response?.status === 401 && !c.url.startsWith("/auth") && !c.tried) {
+      c.tried = true;
+      if (!document.cookie.includes("portal_session=1")) throw e;
+      await (refreshing ??= api
+        .post("/auth/refresh")
+        .finally(() => (refreshing = undefined)));
+      return api(c);
+    }
+    throw e;
+  },
+);
+export const get = async (url: string) => (await api.get(url)).data;
+export const post = async (url: string, data?: any) =>
+  (await api.post(url, data)).data;
+export const useData = (url: string) =>
+  useQuery({ queryKey: [url], queryFn: () => get(url), enabled: !!url });
+export const money = (n: number) =>
+  "₹" + (n / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+export const date = (s: string) =>
+  s ? new Date(s).toLocaleString("en-IN") : "—";
+export const label = (s: string) =>
+  s
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/^./, (x) => x.toUpperCase());
+export const toast = (detail: string) =>
+  window.dispatchEvent(new CustomEvent("notice", { detail }));
+export async function run(fn: () => Promise<any>, message = "Saved") {
+  try {
+    await fn();
+    if (message) toast(message);
+    await client.invalidateQueries();
+  } catch (e: any) {
+    toast(e.response?.data?.error || e.message || "Please try again");
+  }
+}
+export function Load({
+  query: q,
+  children,
+}: {
+  query: any;
+  children: React.ReactNode;
+}) {
+  return q.isLoading ? (
+    <div
+      className="animate-pulse h-24 rounded-xl bg-slate-100"
+      aria-label="Loading"
+    />
+  ) : q.isError ? (
+    <p role="alert">
+      Unable to load. <button onClick={() => q.refetch()}>Try again</button>
+    </p>
+  ) : (
+    children
+  );
+}

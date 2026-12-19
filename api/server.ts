@@ -1,0 +1,42 @@
+import { app, endpoints, env } from "./core";
+import "./auth";
+import "./payments";
+import "./certificates";
+import "./management";
+import { ZodError } from "zod";
+import { ErrorRequestHandler } from "express";
+app.get("/api/openapi.json", (_q, r) =>
+  r.json({
+    openapi: "3.0.3",
+    info: { title: "CertifyOne", version: "1" },
+    paths: endpoints,
+  }),
+);
+const errors: ErrorRequestHandler = (e, _q, r, _next) => {
+  if (env.NODE_ENV === "test" && !e.status && !e.code) console.error(e.message);
+  const z = e instanceof ZodError;
+  const status = z
+    ? 400
+    : e.code === "P2002"
+      ? 409
+      : e.code === "P2025"
+        ? 404
+        : e.name === "MulterError"
+          ? 400
+          : e.status || 500;
+  r.status(status).json({
+    error: z
+      ? e.issues.map((i) => i.path.join(".") + " " + i.message).join(", ")
+      : status === 409
+        ? "Record already exists or has changed"
+        : status === 404
+          ? "Record unavailable"
+          : status >= 500
+            ? "Service unavailable"
+            : e.type
+              ? "Invalid request"
+              : e.message,
+  });
+};
+app.use(errors);
+if (env.NODE_ENV !== "test") app.listen(Number(env.API_PORT || 4108));

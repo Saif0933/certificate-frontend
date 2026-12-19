@@ -1,0 +1,200 @@
+import "dotenv/config";
+import { PrismaClient, Prisma } from "@prisma/client";
+import express, { Request, Response } from "express";
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import pino from "pino-http";
+import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
+import Redis from "ioredis";
+import { rateLimit } from "express-rate-limit";
+import { RedisStore } from "rate-limit-redis";
+import { z } from "zod";
+export type Tx = Prisma.TransactionClient;
+export const db = new PrismaClient(),
+  env = process.env,
+  app = express();
+export function config(k: string) {
+  const s = env[k];
+  if (!s) throw new Error("Missing " + k);
+  return s;
+}
+export const secret = config("JWT_SECRET"),
+  origin = config("ORIGIN");
+if (
+  secret.length < 32 ||
+  (env.NODE_ENV === "production" && !origin.startsWith("https://"))
+)
+  throw Error("Invalid origin or secret");
+export const redis = new Redis(config("REDIS_URL"), {
+  maxRetriesPerRequest: null,
+});
+export const random = () => crypto.randomBytes(32).toString("hex");
+export const digest = (s: string) =>
+  crypto.createHash("sha256").update(s).digest("hex");
+export function check(
+  ok: unknown,
+  message = "Access denied",
+  status = 403,
+): asserts ok {
+  if (!ok) throw Object.assign(Error(message), { status });
+}
+export const str = z.string().trim().min(1).max(2000),
+  id = z.string().cuid();
+export const limit = (prefix: string, n: number) =>
+  rateLimit({
+    windowMs: 60000,
+    limit: n,
+    store: new RedisStore({
+      prefix: env.NODE_ENV === "test" ? random() + prefix : prefix,
+      sendCommand: (...args: string[]) =>
+        redis.call(args[0], ...args.slice(1)) as any,
+    }),
+    message: { error: "Try again in a minute" },
+  });
+export const profile = {
+  id: true,
+  name: true,
+  email: true,
+  mobile: true,
+  verified: true,
+  active: true,
+};
+export async function session(sid: string) {
+  const s = await db.refreshSession.findUnique({
+    where: { id: sid },
+    include: {
+      user: {
+        include: {
+          userRoles: {
+            include: {
+              role: {
+                include: { rolePermissions: { include: { permission: true } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  check(
+    s && s.expires > new Date() && s.user.active &&
+      s.user.userRoles.length === 1 &&
+      (s.user.verified || s.user.userRoles[0].role.name === "USER"),
+    "Please sign in",
+    401,
+  );
+  const { id, email, name, mobile } = s.user,
+    r = s.user.userRoles[0].role;
+  return {
+    id,
+    email,
+    name,
+    mobile,
+    role: r.name,
+    permissions: r.rolePermissions.map((p) => p.permission.name),
+    sid,
+  };
+}
+export type Actor = Awaited<ReturnType<typeof session>>;
+export const admin = (u: Actor) => ["ADMIN", "SUPER_ADMIN"].includes(u.role);
+export const can = (u: Actor, p: string) =>
+  admin(u) || (u.role === "SUPPORT_EXECUTIVE" && u.permissions.includes(p));
+export const scope = (u: Actor) =>
+  admin(u) ? {} : u.role === "USER" ? { userId: u.id } : { assigneeId: u.id };
+export const audit = (t: Tx, actor: string, action: string, target: string) =>
+  t.auditLog.create({ data: { actor, action, target } });
+export const notify = (t: Tx, userId: string, message: string) =>
+  t.notification.create({ data: { userId, message } });
+app.disable("x-powered-by");
+app.set("trust proxy", Number(env.PROXY_HOPS || 0));
+app.use(
+  helmet(),
+  pino({
+    serializers: {
+      req: (r) => ({ method: r.method, id: r.id }),
+      res: (r) => ({ status: r.statusCode }),
+    },
+    autoLogging: true,
+  }),
+  cookieParser(),
+);
+app.get("/api/health", async (_q, r) => {
+  await db.$queryRaw`SELECT 1`;
+  await redis.ping();
+  r.json({ ok: true });
+});
+app.use(
+  (q, r, next) => {
+    r.set("Cache-Control", "no-store");
+    if (q.method !== "GET" && q.path !== "/api/payments/webhook")
+      check(
+        q.headers.origin === origin && q.headers["x-portal"] === "1",
+        "Invalid origin",
+      );
+    next();
+  },
+  express.json({
+    limit: "256kb",
+    verify(req, _res, b) {
+      (req as any).raw = b;
+    },
+  }),
+);
+app.use("/api/auth", limit("auth:", 15));
+app.use("/api/verify", limit("lookup:", 20));
+export const endpoints: Record<string, any> = {};
+export function route(
+  method: "get" | "post",
+  path: string,
+  access: "public" | "member" | "admin" | "super" | "staff",
+  fn: (q: Request, u: Actor, r: Response) => Promise<any>,
+  middleware?: express.RequestHandler,
+) {
+  const key = "/api" + path.replace(/:(\w+)/g, "{$1}");
+  (endpoints[key] ??= {})[method] = {
+    summary: access + " " + path,
+    parameters: Array.from(path.matchAll(/:(\w+)/g), (m) => ({
+      name: m[1],
+      in: "path",
+      required: true,
+      schema: { type: "string" },
+    })),
+    responses: {
+      200: { description: "Success" },
+      400: { description: "Invalid request" },
+      403: { description: "Access denied" },
+    },
+  };
+  app[method](
+    "/api" + path,
+    async (q, r, next) => {
+      if (access !== "public") {
+        let sid;
+        try {
+          sid = (
+            jwt.verify(q.cookies.access, secret, {
+              algorithms: ["HS256"],
+            }) as any
+          ).sid;
+        } catch {
+          check(false, "Please sign in", 401);
+        }
+        const u = await session(sid);
+        r.locals.actor = u;
+        check(
+          access === "member" ||
+            (access === "staff" && u.role !== "USER") ||
+            (access === "admin" && admin(u)) ||
+            u.role === "SUPER_ADMIN",
+        );
+      }
+      next();
+    },
+    middleware || ((_q, _r, next) => next()),
+    async (q, r) => {
+      const data = await fn(q, r.locals.actor, r);
+      if (!r.headersSent) r.json(data ?? { ok: true });
+    },
+  );
+}

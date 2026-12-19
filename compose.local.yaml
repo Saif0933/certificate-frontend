@@ -1,0 +1,21 @@
+services:
+  mail:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:51025:1025","127.0.0.1:58025:8025"]
+  scan:
+    image: clamav/clamav:stable
+    ports: ["127.0.0.1:3310:3310"]
+  storage:
+    image: rustfs/rustfs:latest
+    command: /data
+    environment:
+      RUSTFS_SSE_S3_MASTER_KEY: ${RUSTFS_SSE_S3_MASTER_KEY}
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+    ports: ["127.0.0.1:59000:9000"]
+    volumes: [files:/data]
+volumes:
+  files:
+
+
+
