@@ -1,0 +1,89 @@
+# CertifyOne
+
+A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). The public design follows the supplied CertifyOne reference. The hero photo is a new rendition. The confirmation card illustrates the flow. Live status comes from the authenticated dashboard.
+
+## Local use
+
+The current workspace has an ignored development environment. Keep this file private. Local SMTP delivers to [Mailpit](http://localhost:58025), which has no inbox authentication. Use synthetic information only. Do not expose development ports to other machines.
+
+1. Open [CertifyOne](http://localhost:3108) and register. Customers can sign in immediately with their email and password. Verify the email in Mailpit to receive application updates by email. Staff need verified email and an authenticator code. The origin must match exactly, including the port.
+2. For first admin setup use a separate verified account. Run `npm run bootstrap` in a private interactive terminal. It prompts for that email and a TOTP enrollment code. It refuses to run if a super admin exists. Clear terminal history and scrollback. Log back in with MFA. Public signup always creates a USER.
+3. In Catalog create the issuer template, category and service, add any required document and image fields, and publish. Fees and fixed taxes are integer paise. Set field keys once, options as comma-separated values and numeric limits as values or character lengths. The initial service, pricing, applicant and template are frozen at draft creation.
+4. Apply with a customer account. Save a draft, upload evidence and submit. Staff can be promoted by the super admin under Users. Use securely provisioned base32 TOTP secrets. Support access is scoped to assigned cases. Only administrators can make final payment or issuance decisions.
+5. Start review, log a call with USER_CONFIRMED, confirm the application and separately enable payment. Payment will be unavailable without configured Razorpay credentials. An application in paid review can be sent back for corrections without requiring a second payment.
+6. After verified capture, approve, or reject with remarks. Paid rejections create a full refund request for an administrator to process under Refunds. For issuance use a private official PDF or generate a PDF with QR. Only use an organization with documented authority and list its exact name in AUTHORIZED_ISSUERS. Leave the development issuer disabled. Reissuing revokes the old record.
+7. Public verification accepts the generated number or code. QR codes open the same route. The portal never publishes holder names. Uploaded PDFs are preserved unchanged, so their existing content must be checked manually.
+
+### Recreate locally
+
+Use Node 22, npm and Docker Compose v2. Use a clean workspace with no existing environment file for the first command with --init. It generates local secrets and refuses to overwrite a file. Keep those keys with protected backups.
+
+```powershell
+npm ci
+node scripts/local.mjs --init
+npx prisma generate
+npm run migrate
+$env:IMPORT_REFERENCE='yes'
+npm run seed
+npm run dev
+```
+
+For this existing workspace restart dependencies with `node scripts/local.mjs`, then run `npm run dev` only when the other web/API/worker processes are stopped. Wait for ClamAV to be healthy. The optional reference import reads prisma/reference.json once into an empty development catalogue. No service type or fee is hardwired into checkout or rendering. Skip the flag for an empty catalogue.
+
+### Verification
+
+- `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`, `npm audit`.
+- Run `npm run e2e` against a started server after `npx playwright install chromium --only-shell`. Set MAILPIT=1 only for the local signup test. It creates a synthetic user and draft in the database of the running server.
+- Integration testing requires an isolated database ending in /certify_test and separate Redis logical database with no worker. The following PowerShell session is for tests only. Provision the database once with `docker compose exec -T db createdb -U postgres certify_test`. Tests add synthetic records. FILE_TEST=1 requires local S3 and scanning. Omit it for the reduced CI test using document metadata fixtures. Neither mode contacts Razorpay.
+
+```powershell
+$env:DATABASE_URL=(Get-Content .env | Select-String '^DATABASE_URL=').Line.Substring(13).Split('?')[0]+'_test'
+$env:REDIS_URL='redis://127.0.0.1:56388/10'
+$env:IMPORT_REFERENCE='yes'
+npm run migrate
+npm run seed
+$env:INTEGRATION='1'
+$env:FILE_TEST='1'
+npm test
+```
+
+### Runtime and deployment
+
+The Next frontend serves 3108 and proxies local API requests to 4108. The production proxy sends /api directly to api:4000. GET /api/health queries Postgres and Redis. GET /api/openapi.json enumerates routes, access level, path parameters and basic response codes. Browser POSTs require the configured Origin and X-Portal header set to 1, except the raw signed payment webhook. Session and refresh tokens use HttpOnly cookies. The readable presence flag carries no credential.
+
+Use a **separate deployment environment**. Populate secrets from a secret manager using .env.example as the variable inventory. Do not copy the development file or reuse local volumes. Use independent random keys for JWT_SECRET and MFA_KEY (64 hex characters each) and a URL-safe random database password. Set ORIGIN to the canonical HTTPS origin with no trailing slash. Configure private encrypted S3 storage, restricted service IAM permissions, versioning, object lifecycle policies and an HTTPS endpoint reachable by browsers. Set SMTP_URL and MAIL_FROM. Use private networking, restrict Redis access and protect database and queue volumes at rest. Configure retention with NOTIFICATION_DAYS. Link tokens in queued emails are sensitive.
+
+Configure RAZORPAY_ID, RAZORPAY_SECRET and a separate RAZORPAY_WEBHOOK_SECRET. Enable automatic capture and subscribe /api/payments/webhook to payment.captured, payment.failed, refund.processed and refund.failed. Validate genuine sandbox signatures, method availability, duplicate deliveries, retries, delayed capture, reconciliation and refund failures before switching credentials. Checkout signature verification alone never approves a transaction. Use the staff Reconcile payment action if capture delivery is delayed. See [Razorpay checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) and [webhook validation](https://razorpay.com/docs/webhooks/validate-test/).
+
+Issue a trusted TLS certificate for the domain and mount tls/fullchain.pem and tls/privkey.pem. Configure automated renewal and reload Nginx after renewal. Match the Nginx upload ceiling to MAX_MB plus multipart overhead. Run these commands from a clean deployment host after reviewing environment and access controls.
+
+```sh
+docker compose -f compose.yaml -f compose.production.yaml up -d db redis scan
+docker compose -f compose.yaml -f compose.production.yaml build
+docker compose -f compose.yaml -f compose.production.yaml run --rm api npm run migrate
+docker compose -f compose.yaml -f compose.production.yaml run --rm api npm run seed
+docker compose -f compose.yaml -f compose.production.yaml up -d
+docker compose -f compose.yaml -f compose.production.yaml exec api npm run bootstrap
+```
+
+Register and verify the initial operator before the final command. Keep bootstrap environment variables empty when using interactive bootstrap. A separate headless seed option accepts all five ADMIN_ variables for a new account only. Remove them immediately after provisioning. CI runs on GitHub Actions. Deployment to an external environment requires an operator-controlled target.
+
+### Backup and restoration
+
+Use daily encrypted, access-controlled off-host backups plus point-in-time recovery. Keep MFA and object encryption keys separately backed up. Back up object versions together with the metadata database. On Windows avoid piping binary dumps through Windows PowerShell. For example, using the base Compose database service on the same project:
+
+```sh
+docker compose exec -T db pg_dump -U postgres -Fc -f /tmp/certify.dump certify
+docker compose cp db:/tmp/certify.dump ./certify.dump
+docker compose cp ./certify.dump db:/tmp/restore.dump
+docker compose exec -T db createdb -U postgres certify_restore
+docker compose exec -T db pg_restore --exit-on-error --no-owner -U postgres -d certify_restore /tmp/restore.dump
+```
+
+Restore into an isolated environment with disabled outbound notifications. Check application counts, payment reconciliation, certificate signatures/verification and object access before switching traffic. Protect and remove temporary copies after verification.
+
+## Release status
+
+Local checks were grouped across milestones. They were not run separately after each of the 15 phases. Tests exercise application submission, calls, authorization boundaries, simulated signed capture/failure/refund events, replay protection, scanned upload, PDF generation, temporary object downloads, verification and revocation. A provider order and refund row are arranged directly in the isolated integration test. No provider-side test payment or refund has been made.
+
+Open items before release include provider and issuer onboarding, independent security and accessibility assessment, full load and disaster recovery testing, external delivery and TLS checks, end-to-end browser coverage of staff and checkout actions, failed refund recovery, configurable refund policy enforcement beyond full refunds, per-record retention and consent administration, complete OpenAPI body schemas, template logos and multilingual font support. The current list filtering and pagination are primarily client-side. Production scale requires server-side list pagination and bounded exports. Website copy is editable and needs operator review. Keep the system in development until those checks are complete.
