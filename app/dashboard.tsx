@@ -12,8 +12,9 @@ import {
 import { Form, pass, contact, saved } from "./forms";
 import { Catalog } from "./catalog";
 import Application, { Download } from "./application";
-import { useData, post, run, label, date, money, Load } from "./client";
+import { useData, post, run, label, date, money, Load, logout } from "./client";
 import { Management } from "./management";
+import { demo } from "./demo";
 function Overview({ rows, admin }: any) {
   const q = useData(admin ? "/admin/stats" : "");
   const count = (s: string) => rows.filter((r: any) => r.status === s).length;
@@ -156,7 +157,8 @@ function Records({ rows, page, user }: any) {
                     {p.provider} · {date(p.createdAt)} · {p.status}{" "}
                     {p.refund && " · Refund " + p.refund.status}
                   </p>
-                  {p.status === "SUCCESS" && (
+                  {demo && <p>Demo reference · {p.id}</p>}
+                  {!demo && p.status === "SUCCESS" && (
                     <Download
                       title="Receipt"
                       path={"/payments/" + p.id + "/receipt"}
@@ -258,16 +260,7 @@ export default function Dashboard({ page, user, appId }: any) {
               : label(k)}
           </a>
         ))}
-        <button
-          onClick={() =>
-            run(async () => {
-              await post("/auth/logout");
-              location.assign("/");
-            }, "")
-          }
-        >
-          Log out
-        </button>
+        <button onClick={logout}>Log out</button>
       </aside>
       <div className="stack">
         {appId ? (
@@ -286,7 +279,12 @@ export default function Dashboard({ page, user, appId }: any) {
               <Catalog />
             ) : page === "profile" ? (
               <>
-                <p>{user.email}</p>
+                <div className="actions justify-between">
+                  <p>{user.email}</p>
+                  <button type="button" className="outlineBtn" onClick={logout}>
+                    Logout
+                  </button>
+                </div>
                 <Form
                   fields={contact}
                   initial={{ name: user.name, mobile: user.mobile }}

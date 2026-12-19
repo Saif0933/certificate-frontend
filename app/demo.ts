@@ -2,6 +2,8 @@
   process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
 
+export const demoMethods = ["UPI", "Debit Card", "Credit Card"] as const;
+const demoFee = 49900;
 const services = ["Graduation", "Participation", "Experience"].map((title) => ({
   id: title.toLowerCase(),
   code: title.toLowerCase(),
@@ -11,7 +13,7 @@ const services = ["Graduation", "Participation", "Experience"].map((title) => ({
   eligibility: "Demo applicants",
   instructions: "Use fictional information. No certificate will be issued.",
   processing: "Simulation only",
-  fee: 0,
+  fee: demoFee,
   tax: 0,
   certificateFormFields: [],
 }));
@@ -175,11 +177,43 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     const [, , id, action] = url.split("/");
     const application = applications.find((a: any) => a.id === id);
     if (!application) throw Error("Unknown demo application");
+    // Drafts created before checkout was added had a zero fee.
+    if (application.status === "DRAFT" && application.snapshot.fee === 0)
+      application.snapshot.fee = demoFee;
     if (!data) return application;
-    if (data.applicant) application.snapshot.applicant = data.applicant;
-    if (action === "submit" || action === "status") {
-      application.status = action === "submit" ? "SUBMITTED" : "CANCELLED";
-      if (action === "submit") application.submitted = now;
+    if (action === "pay") {
+      if (application.status !== "PAYMENT_PENDING" || application.paymentOrder)
+        throw Error("This application is not awaiting payment.");
+      if (!demoMethods.includes(data.method))
+        throw Error("Choose a payment method.");
+      const payment = {
+        id: crypto.randomUUID(),
+        provider: data.method,
+        amount: application.snapshot.fee + application.snapshot.tax,
+        status: "SUCCESS",
+        createdAt: now,
+      };
+      application.paymentOrder = { status: "SUCCESS", payments: [payment] };
+      application.status = "PAID_PENDING_APPROVAL";
+    } else if (
+      action === "status" &&
+      data.status === "CANCELLED" &&
+      ["DRAFT", "SUBMITTED", "PAYMENT_PENDING"].includes(application.status)
+    ) {
+      application.status = "CANCELLED";
+    } else {
+      if (
+        application.status !== "DRAFT" ||
+        !["save", "personal", "submit"].includes(action)
+      )
+        throw Error("This application cannot be edited.");
+      if (data.applicant) application.snapshot.applicant = data.applicant;
+      if (action === "submit") {
+        application.status = "PAYMENT_PENDING";
+        application.submitted = now;
+      }
+    }
+    if (["submit", "status", "pay"].includes(action)) {
       application.applicationStatusHistorys.push({
         id: crypto.randomUUID(),
         status: application.status,

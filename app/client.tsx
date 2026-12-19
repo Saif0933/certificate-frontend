@@ -51,6 +51,13 @@ export async function run(fn: () => Promise<any>, message = "Saved") {
     toast(e.response?.data?.error || e.message || "Please try again");
   }
 }
+export function logout() {
+  return run(async () => {
+    await post("/auth/logout");
+    client.clear();
+    location.replace("/");
+  }, "");
+}
 export function Load({
   query: q,
   children,

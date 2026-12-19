@@ -48,6 +48,31 @@ nav,
   height: clamp(64px, 5.55vw, 84px);
   gap: 7%;
 }
+.bar.signed-in {
+  gap: 12px;
+}
+.bar .logout {
+  margin-left: auto;
+  padding: 8px 10px;
+  font-size: 14px;
+  gap: 6px;
+}
+@media (max-width: 1150px) {
+  .signed-in nav .btn {
+    padding-inline: 8px;
+  }
+  .signed-in .actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .bar.signed-in {
+    gap: 4px;
+  }
+  .logout svg {
+    display: none;
+  }
+}
 .brand {
   font-size: clamp(23px, 2.2vw, 34px);
   font-weight: 830;
@@ -653,7 +678,7 @@ details {
 .services input {
   margin-bottom: 20px;
 }
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .burger {
     display: flex;
     background: white;
@@ -674,6 +699,8 @@ details {
     background: white;
     box-shadow: 0 12px 15px #00204018;
   }
+}
+@media (max-width: 960px) {
   .cards,
   .metrics {
     grid-template-columns: 1fr 1fr;

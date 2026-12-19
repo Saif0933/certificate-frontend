@@ -2,6 +2,7 @@ import {
   ArrowRight,
   ChevronDown,
   Menu,
+  LogOut,
   X,
   FileBadge,
   GraduationCap,
@@ -19,12 +20,12 @@ import {
   Mail,
 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { money, useData, Load } from "./client";
+import { money, useData, Load, logout } from "./client";
 export function Header({ user, path }: any) {
   const [open, set] = useState(false);
   return (
     <header id="site-header">
-      <div className="wrap bar">
+      <div className={user ? "wrap bar signed-in" : "wrap bar"}>
         <a className="brand" href="/">
           <i />
           CertifyOne
@@ -51,6 +52,12 @@ export function Header({ user, path }: any) {
             </a>
           </div>
         </nav>
+        {user && (
+          <button type="button" className="outlineBtn logout" onClick={logout}>
+            <LogOut size={16} aria-hidden />
+            Logout
+          </button>
+        )}
         <button
           className="burger"
           aria-label="Toggle menu"

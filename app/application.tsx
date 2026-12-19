@@ -3,6 +3,8 @@ import type { Applicant } from "../shared/applicant";
 import { useState } from "react";
 import { useData, post, get, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
+import { demo } from "./demo";
+import { DemoCheckout } from "./demo-checkout";
 export function Download({ path, title }: any) {
   return (
     <button
@@ -62,7 +64,7 @@ function Wizard({ a, base, values }: any) {
       },
       action === "save"
         ? "Saved"
-        : action === "submit"
+        : action === "submit" && !demo
           ? "Application submitted"
           : "",
     ).finally(() => wait(false));
@@ -209,7 +211,9 @@ function Wizard({ a, base, values }: any) {
             {busy
               ? "Please wait…"
               : step === 2
-                ? "Submit application"
+                ? demo
+                  ? "Continue to payment"
+                  : "Submit application"
                 : "Continue"}
           </button>
         </div>
@@ -390,11 +394,27 @@ export default function Application({ appId, user }: any) {
   const values = Object.fromEntries(
     (a?.applicationFieldResponses || []).map((x: any) => [x.key, x.value]),
   );
+  if (demo && owner && a?.status === "PAYMENT_PENDING")
+    return <DemoCheckout application={a} base={base} />;
   return (
     <Load query={q}>
       {a && (
         <div className="stack">
           <h1>{a.snapshot.name}</h1>
+          {demo && a.paymentOrder?.status === "SUCCESS" && (
+            <div
+              role="status"
+              className="rounded-xl bg-emerald-50 p-4 text-emerald-900"
+            >
+              <strong>Demo payment successful</strong>
+              <p>
+                {a.paymentOrder.payments[0].provider} ·{" "}
+                {money(a.paymentOrder.payments[0].amount)} · No money was
+                charged.
+              </p>
+              <a href="/dashboard/payments">View payments</a>
+            </div>
+          )}
           <p>
             {a.number} · {label(a.status)} ·{" "}
             {money(a.snapshot.fee + a.snapshot.tax)}
@@ -407,11 +427,12 @@ export default function Application({ appId, user }: any) {
               <Answers a={a} data={values} />
             </>
           )}
-          {a.paymentOrder?.payments.map((p: any) => (
-            <p key={p.id}>
-              {p.provider} · {label(p.status)} · {money(p.amount)}
-            </p>
-          ))}
+          {!demo &&
+            a.paymentOrder?.payments.map((p: any) => (
+              <p key={p.id}>
+                {p.provider} · {label(p.status)} · {money(p.amount)}
+              </p>
+            ))}
           {owner && a.status === "PAYMENT_PENDING" && (
             <button onClick={() => run(() => pay(base), "")}>Pay now</button>
           )}
