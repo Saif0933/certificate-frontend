@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { run } from "./client";
+import { demo } from "./demo";
 import styles from "./login.module.css";
 
 type Credentials = { email: string; password: string; otp?: string };
@@ -42,7 +43,11 @@ export function Login({
         </div>
         <div className={styles.content}>
           <h1>Welcome back</h1>
-          <p>Log in to your CertifyOne account.</p>
+          <p>
+            {demo
+              ? "Use your registered details or demo@example.com / DemoPass1234"
+              : "Log in to your CertifyOne account."}
+          </p>
           <form
             method="post"
             onSubmit={handleSubmit((data) => run(() => submit(data), ""))}
@@ -64,7 +69,7 @@ export function Login({
             <div>
               <div className={styles.row}>
                 <label htmlFor="login-password">Password</label>
-                <a href="/forgot">Forgot password?</a>
+                {!demo && <a href="/forgot">Forgot password?</a>}
               </div>
               <div className={styles.field}>
                 <LockKeyhole size={19} aria-hidden />

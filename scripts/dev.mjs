@@ -5,6 +5,7 @@ import { concurrently } from "concurrently";
 const webPort = 3108;
 const url = "http://localhost:" + webPort;
 const apiPort = Number(process.env.API_PORT || 4108);
+const demo = process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
 
 function available(port) {
   return new Promise((resolve, reject) => {
@@ -32,23 +33,36 @@ async function isPortal() {
 if (!(await available(webPort))) {
   if (await isPortal()) {
     console.log("CertifyOne is already running at " + url);
-    console.log("To restart in dev mode, stop the original server with Ctrl+C first.");
+    console.log(
+      "To restart in dev mode, stop the original server with Ctrl+C first.",
+    );
   } else {
-    console.error("Port 3108 is occupied. Check its owner before starting CertifyOne.");
+    console.error(
+      "Port 3108 is occupied. Check its owner before starting CertifyOne.",
+    );
     process.exitCode = 1;
   }
-} else if (!(await available(apiPort))) {
-  console.error("API port %d is occupied. Stop the previous API before starting.", apiPort);
+} else if (!demo && !(await available(apiPort))) {
+  console.error(
+    "API port %d is occupied. Stop the previous API before starting.",
+    apiPort,
+  );
   process.exitCode = 1;
 } else {
   console.log("Starting CertifyOne at " + url);
   const { result } = concurrently(
     [
       { name: "web", command: "next dev --webpack -p " + webPort },
-      { name: "api", command: "tsx watch api/server.ts" },
-      { name: "worker", command: "tsx api/worker.ts" },
+      ...(demo
+        ? []
+        : [
+            { name: "api", command: "tsx watch api/server.ts" },
+            { name: "worker", command: "tsx api/worker.ts" },
+          ]),
     ],
     { killOthersOn: ["failure", "success"] },
   );
-  await result.catch(() => { process.exitCode = 1; });
+  await result.catch(() => {
+    process.exitCode = 1;
+  });
 }

@@ -1,5 +1,6 @@
 "use client";
 import axios from "axios";
+import { demo, demoRequest } from "./demo";
 import { useQuery, QueryClient } from "@tanstack/react-query";
 export const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -24,9 +25,10 @@ api.interceptors.response.use(
     throw e;
   },
 );
-export const get = async (url: string) => (await api.get(url)).data;
+export const get = async (url: string) =>
+  demo ? demoRequest(url) : (await api.get(url)).data;
 export const post = async (url: string, data?: any) =>
-  (await api.post(url, data)).data;
+  demo ? demoRequest(url, data ?? {}) : (await api.post(url, data)).data;
 export const useData = (url: string) =>
   useQuery({ queryKey: [url], queryFn: () => get(url), enabled: !!url });
 export const money = (n: number) =>
