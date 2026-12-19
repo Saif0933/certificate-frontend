@@ -15,6 +15,7 @@ import Application, { Download } from "./application";
 import { useData, post, run, label, date, money, Load, logout } from "./client";
 import { Management } from "./management";
 import { demo } from "./demo";
+import { Sample, SampleGallery } from "./samples";
 function Overview({ rows, admin }: any) {
   const q = useData(admin ? "/admin/stats" : "");
   const count = (s: string) => rows.filter((r: any) => r.status === s).length;
@@ -176,7 +177,8 @@ function Records({ rows, page, user }: any) {
                   )}
                 </>
               )}
-              {c && (
+              {c && demo && <Sample code={c.id} />}
+              {c && !demo && (
                 <>
                   <p>
                     {c.number} · {date(c.createdAt)} ·{" "}
@@ -270,7 +272,13 @@ export default function Dashboard({ page, user, appId }: any) {
             <h1>{label(page)}</h1>
             {records.includes(page) ? (
               <Load query={q}>
-                <Records rows={q.data || []} {...{ page, user }} />
+                {demo &&
+                page === "certificates" &&
+                !q.data?.some((row: any) => row.issuedCertificates.length) ? (
+                  <SampleGallery />
+                ) : (
+                  <Records rows={q.data || []} {...{ page, user }} />
+                )}
                 {page === "overview" && (
                   <Management page="notifications" user={user} />
                 )}

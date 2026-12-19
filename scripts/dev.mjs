@@ -20,11 +20,14 @@ function available(port) {
 
 async function isPortal() {
   try {
-    const result = await fetch(url + "/api/openapi.json", {
+    const result = await fetch(demo ? url : url + "/api/openapi.json", {
       signal: AbortSignal.timeout(8000),
       redirect: "error",
     });
-    return result.ok && (await result.json()).info?.title === "CertifyOne";
+    if (!result.ok) return false;
+    return demo
+      ? (await result.text()).includes("<title>CertifyOne")
+      : (await result.json()).info?.title === "CertifyOne";
   } catch {
     return false;
   }

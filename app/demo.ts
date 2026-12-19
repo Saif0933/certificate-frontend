@@ -1,22 +1,26 @@
-﻿export const demo =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
+export const demo = process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
+export const welcomeKey = "certifyone.demo.welcomeSeen";
 
 export const demoMethods = ["UPI", "Debit Card", "Credit Card"] as const;
 const demoFee = 49900;
-const services = ["Graduation", "Participation", "Experience"].map((title) => ({
-  id: title.toLowerCase(),
-  code: title.toLowerCase(),
-  name: title + " Certificate",
-  category: { name: title === "Experience" ? "Professional" : "Education" },
-  description: "Preview a " + title.toLowerCase() + " certificate application.",
-  eligibility: "Demo applicants",
-  instructions: "Use fictional information. No certificate will be issued.",
-  processing: "Simulation only",
-  fee: demoFee,
-  tax: 0,
-  certificateFormFields: [],
-}));
+export const services = ["Graduation", "Participation", "Experience"].map(
+  (title, index) => ({
+    id: title.toLowerCase(),
+    code: title.toLowerCase(),
+    name: title + " Certificate",
+    category: { name: title === "Experience" ? "Professional" : "Education" },
+    description:
+      "Preview a " + title.toLowerCase() + " certificate application.",
+    eligibility: "Demo applicants",
+    instructions:
+      "Use fictional information. After demo payment you can download a sample PDF.",
+    processing: "Instant demo",
+    sampleNumber: "SAMPLE-00" + (index + 1),
+    fee: demoFee,
+    tax: 0,
+    certificateFormFields: [],
+  }),
+);
 
 const sessionKey = "certifyone.demo.session";
 const accountKey = (email: string) => "certifyone.demo.account." + email;
@@ -45,18 +49,45 @@ async function passwordKey(password: string, salt: string) {
 }
 
 export async function demoRequest(url: string, data?: any): Promise<any> {
-  if (url === "/content") return {};
+  if (url === "/content")
+    return {
+      about:
+        "Try the full CertifyOne application flow with fictional details, simulated payments and sample certificates.",
+      privacy:
+        "Demo accounts, applications and tickets are saved in this browser. Use fictional details and a unique test password. Clear site data to remove your demo records.",
+      terms:
+        "Use fictional details and the supplied test payment options. All certificates are samples with no official validity.",
+      refunds: "Demo payments do not move money. No refund is needed.",
+      contact:
+        "Sign in to try a support ticket. Demo tickets stay in this browser and are not sent to staff.",
+    };
   if (url === "/services") return services;
   if (url.startsWith("/services/"))
     return services.find((s) => s.code === url.split("/")[2]) ?? null;
-  if (url.startsWith("/verify/"))
-    return { status: "Verification unavailable in demo mode" };
+  if (url.startsWith("/verify/")) {
+    const number = decodeURIComponent(url.slice(8)).trim().toUpperCase();
+    const service = services.find((s) => s.sampleNumber === number);
+    return service
+      ? {
+          status: "SAMPLE_MATCH",
+          number,
+          type: service.name,
+          issuer: "CertifyOne Demo",
+          issued: "2026-01-15",
+          code: service.code,
+        }
+      : { status: "NOT_FOUND" };
+  }
   if (url === "/auth/logout") {
     sessionStorage.removeItem(sessionKey);
     return {};
   }
   const signingIn = url === "/auth/login";
   const registering = url === "/auth/register";
+  if ((signingIn || registering) && !crypto.subtle)
+    throw Error(
+      "Open this demo over HTTPS or localhost to sign in or register.",
+    );
   const email =
     signingIn || registering
       ? data.email.trim().toLowerCase()
@@ -66,8 +97,13 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     throw Error("Please log in to your demo account.");
   }
   const key = accountKey(email);
-  let account = JSON.parse(sessionStorage.getItem(key) || "null");
-  const save = () => sessionStorage.setItem(key, JSON.stringify(account));
+  let account = JSON.parse(
+    localStorage.getItem(key) || sessionStorage.getItem(key) || "null",
+  );
+  const save = () => {
+    localStorage.setItem(key, JSON.stringify(account));
+    sessionStorage.removeItem(key);
+  };
   if (registering && (account || email === sample))
     throw Error("This email is already registered. Please log in.");
   if (registering || (signingIn && email === sample && !account)) {
@@ -95,7 +131,10 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       ],
     };
     save();
-    if (registering) return {};
+    if (registering) {
+      localStorage.setItem(welcomeKey, "1");
+      return {};
+    }
   }
   if (signingIn) {
     if (
@@ -104,6 +143,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     )
       throw Error("Incorrect demo email or password.");
     sessionStorage.setItem(sessionKey, email);
+    localStorage.setItem(welcomeKey, "1");
     return {};
   }
   if (!account) throw Error("Demo session expired.");
@@ -194,7 +234,12 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
         createdAt: now,
       };
       application.paymentOrder = { status: "SUCCESS", payments: [payment] };
-      application.status = "PAID_PENDING_APPROVAL";
+      const service = services.find((s) => s.id === application.snapshot.id);
+      if (!service) throw Error("Sample certificate unavailable.");
+      application.issuedCertificates = [
+        { id: service.code, number: service.sampleNumber, createdAt: now },
+      ];
+      application.status = "CERTIFICATE_ISSUED";
     } else if (
       action === "status" &&
       data.status === "CANCELLED" &&

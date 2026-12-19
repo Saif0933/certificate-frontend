@@ -5,6 +5,7 @@ import { useData, post, get, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
 import { demo } from "./demo";
 import { DemoCheckout } from "./demo-checkout";
+import { Sample } from "./samples";
 export function Download({ path, title }: any) {
   return (
     <button
@@ -457,25 +458,31 @@ export default function Application({ appId, user }: any) {
           {!owner && <Review {...{ a, base, user }} />}
           {a.issuedCertificates.map((c: any) => (
             <div key={c.id}>
-              {c.number}{" "}
-              {c.revoked ? (
-                "Revoked"
-              ) : owner ? (
-                <Download
-                  path={"/certificates/" + c.id}
-                  title="Download certificate"
-                />
+              {demo ? (
+                <Sample code={c.id} />
               ) : (
-                user.role !== "SUPPORT_EXECUTIVE" && (
-                  <button
-                    onClick={() =>
-                      confirm("Revoke this certificate?") &&
-                      run(() => post("/certificates/" + c.id + "/revoke"))
-                    }
-                  >
-                    Revoke
-                  </button>
-                )
+                <>
+                  {c.number}{" "}
+                  {c.revoked ? (
+                    "Revoked"
+                  ) : owner ? (
+                    <Download
+                      path={"/certificates/" + c.id}
+                      title="Download certificate"
+                    />
+                  ) : (
+                    user.role !== "SUPPORT_EXECUTIVE" && (
+                      <button
+                        onClick={() =>
+                          confirm("Revoke this certificate?") &&
+                          run(() => post("/certificates/" + c.id + "/revoke"))
+                        }
+                      >
+                        Revoke
+                      </button>
+                    )
+                  )}
+                </>
               )}
             </div>
           ))}

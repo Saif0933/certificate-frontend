@@ -88,6 +88,10 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
     await page.reload();
     await expect(page.getByText("Demo payment successful")).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(page.getByText("Download PDF")).toHaveAttribute(
+      "href",
+      "/samples/graduation.pdf",
+    );
     await page.getByText("View payments").click();
     await expect(page.getByText(/Demo reference/)).toHaveCount(1);
     await expect(

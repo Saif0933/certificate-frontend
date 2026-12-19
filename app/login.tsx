@@ -17,16 +17,109 @@ type Credentials = { email: string; password: string; otp?: string };
 export function Login({
   submit,
   staffChallenge,
+  registeredEmail,
+  onRegister,
 }: {
   submit: (data: Credentials) => Promise<void>;
   staffChallenge: boolean;
+  registeredEmail?: string;
+  onRegister?: () => void;
 }) {
   const [visible, setVisible] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { isReady, isSubmitting },
-  } = useForm<Credentials>();
+  } = useForm<Credentials>({ defaultValues: { email: registeredEmail || "" } });
+  const content = (
+    <div className={styles.content}>
+      <h1>{registeredEmail ? "Account created" : "Welcome back"}</h1>
+      <p>
+        {registeredEmail
+          ? "Enter your password to log in."
+          : demo
+            ? "Use your registered details or demo@example.com / DemoPass1234"
+            : "Log in to your CertifyOne account."}
+      </p>
+      <form
+        method="post"
+        onSubmit={handleSubmit((data) => run(() => submit(data), ""))}
+      >
+        <div>
+          <label htmlFor="login-email">Email address</label>
+          <div className={styles.field}>
+            <Mail size={19} aria-hidden />
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="username"
+              placeholder="you@example.com"
+              required
+              {...register("email")}
+            />
+          </div>
+        </div>
+        <div>
+          <div className={styles.row}>
+            <label htmlFor="login-password">Password</label>
+            {!demo && <a href="/forgot">Forgot password?</a>}
+          </div>
+          <div className={styles.field}>
+            <LockKeyhole size={19} aria-hidden />
+            <input
+              id="login-password"
+              type={visible ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              minLength={12}
+              required
+              {...register("password")}
+            />
+            <button
+              type="button"
+              aria-controls="login-password"
+              aria-label={visible ? "Hide characters" : "Show characters"}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          </div>
+        </div>
+        {staffChallenge && (
+          <div>
+            <label htmlFor="login-otp">Staff authenticator code</label>
+            <div className={styles.field}>
+              <KeyRound size={19} aria-hidden />
+              <input
+                id="login-otp"
+                autoComplete="one-time-code"
+                required
+                {...register("otp")}
+              />
+            </div>
+          </div>
+        )}
+        <button className={styles.submit} disabled={!isReady || isSubmitting}>
+          {isSubmitting ? "Please wait…" : "Login"}{" "}
+          <ArrowRight size={19} aria-hidden />
+        </button>
+      </form>
+      <p className={styles.signup}>
+        New to CertifyOne?{" "}
+        {onRegister ? (
+          <button type="button" className={styles.link} onClick={onRegister}>
+            Create account
+          </button>
+        ) : (
+          <a href="/register">Create account</a>
+        )}
+      </p>
+      <div className={styles.legal}>
+        <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
+      </div>
+    </div>
+  );
+  if (onRegister) return content;
   return (
     <section className={styles.screen}>
       <div className={styles.card}>
@@ -41,86 +134,7 @@ export function Login({
             CertifyOne.
           </span>
         </div>
-        <div className={styles.content}>
-          <h1>Welcome back</h1>
-          <p>
-            {demo
-              ? "Use your registered details or demo@example.com / DemoPass1234"
-              : "Log in to your CertifyOne account."}
-          </p>
-          <form
-            method="post"
-            onSubmit={handleSubmit((data) => run(() => submit(data), ""))}
-          >
-            <div>
-              <label htmlFor="login-email">Email address</label>
-              <div className={styles.field}>
-                <Mail size={19} aria-hidden />
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="username"
-                  placeholder="you@example.com"
-                  required
-                  {...register("email")}
-                />
-              </div>
-            </div>
-            <div>
-              <div className={styles.row}>
-                <label htmlFor="login-password">Password</label>
-                {!demo && <a href="/forgot">Forgot password?</a>}
-              </div>
-              <div className={styles.field}>
-                <LockKeyhole size={19} aria-hidden />
-                <input
-                  id="login-password"
-                  type={visible ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Enter your password"
-                  minLength={12}
-                  required
-                  {...register("password")}
-                />
-                <button
-                  type="button"
-                  aria-controls="login-password"
-                  aria-label={visible ? "Hide characters" : "Show characters"}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
-            </div>
-            {staffChallenge && (
-              <div>
-                <label htmlFor="login-otp">Staff authenticator code</label>
-                <div className={styles.field}>
-                  <KeyRound size={19} aria-hidden />
-                  <input
-                    id="login-otp"
-                    autoComplete="one-time-code"
-                    required
-                    {...register("otp")}
-                  />
-                </div>
-              </div>
-            )}
-            <button
-              className={styles.submit}
-              disabled={!isReady || isSubmitting}
-            >
-              {isSubmitting ? "Please wait…" : "Login"}{" "}
-              <ArrowRight size={19} aria-hidden />
-            </button>
-          </form>
-          <p className={styles.signup}>
-            New to CertifyOne? <a href="/register">Create account</a>
-          </p>
-          <div className={styles.legal}>
-            <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
-          </div>
-        </div>
+        {content}
       </div>
     </section>
   );

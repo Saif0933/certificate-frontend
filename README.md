@@ -2,7 +2,15 @@
 
 A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). The public design follows the supplied CertifyOne reference. The hero photo is a new rendition. The confirmation card illustrates the flow. Live status comes from the authenticated dashboard.
 
-## Local use
+## Temporary browser demo
+
+Development and production builds currently use the browser demo by default. Run `npm run dev` locally or deploy the Next.js app over HTTPS with `npm run build` and `npm start`. The demo uses no database, payment provider or API server. Leave `NEXT_PUBLIC_STATIC_DEMO` unset or set it to `true` at build time.
+
+Register with fictional details or sign in with `demo@example.com` and `DemoPass1234`. The first home page visit opens registration. The browser remembers the prompt, accounts, applications and simulated payments for that site. Sign-in sessions are per tab. Clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
+
+## Local use with the backend
+
+Set `NEXT_PUBLIC_STATIC_DEMO=false` before starting development or building the web app for backend use. Rebuild and redeploy when changing modes. The following backend setup applies only in that mode.
 
 The current workspace has an ignored development environment. Keep this file private. Local SMTP delivers to [Mailpit](http://localhost:58025), which has no inbox authentication. Use synthetic information only. Do not expose development ports to other machines.
 

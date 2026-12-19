@@ -1,4 +1,6 @@
 import { Login } from "./login";
+import { demo } from "./demo";
+import { Sample } from "./samples";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { z } from "zod";
@@ -66,18 +68,31 @@ export const contact = { name: "Full name", mobile: ["Mobile number", "tel"] },
     confirm: ["Confirm password", "password"],
   },
   email = ["Email address", "email"];
-export function Auth({ page }: any) {
+type AuthProps = {
+  page: string;
+  onRegistered?: (email: string) => void;
+  registeredEmail?: string;
+  onRegister?: () => void;
+};
+export function Auth({
+  page,
+  onRegistered,
+  registeredEmail,
+  onRegister,
+}: AuthProps) {
   const [done, set] = useState("");
   const [staffChallenge, setStaffChallenge] = useState(false);
   const submit = async (data: any) => {
     if (data.confirm && data.password !== data.confirm)
       throw Error("Passwords must match");
-    if (data.email) z.string().email().parse(data.email);
+    if (data.email && !z.string().email().safeParse(data.email).success)
+      throw Error("Enter a valid email address.");
     const result = await post(
       "/auth/" + (page === "confirm-email" ? "verify" : page),
       { ...data, token: location.hash.slice(1) },
     );
     if (page === "register") {
+      if (onRegistered) return onRegistered(data.email);
       location.replace("/login?registered=1");
     } else if (page === "login") {
       if (result.mfaRequired) {
@@ -96,7 +111,14 @@ export function Auth({ page }: any) {
       );
   };
   if (page === "login")
-    return <Login submit={submit} staffChallenge={staffChallenge} />;
+    return (
+      <Login
+        submit={submit}
+        staffChallenge={staffChallenge}
+        registeredEmail={registeredEmail}
+        onRegister={onRegister}
+      />
+    );
   const [title, fields] = (
     {
       register: [
@@ -113,6 +135,8 @@ export function Auth({ page }: any) {
       "confirm-email": ["Verify email", {}],
     } as any
   )[page];
+  if (onRegistered && page === "register")
+    return <Form fields={fields} action={title} submit={submit} />;
   return (
     <section className="wrap narrow max-w-md">
       <div className="panel stack">
@@ -142,6 +166,12 @@ export function Verify() {
   return (
     <section className="wrap narrow stack">
       <h1>Verify certificate</h1>
+      {demo && (
+        <p>
+          Try SAMPLE-001, SAMPLE-002 or SAMPLE-003. Only demo certificates can
+          be checked here.
+        </p>
+      )}
       <Form
         fields={{ code: "Certificate number or secure code" }}
         action="Verify"
@@ -153,6 +183,7 @@ export function Verify() {
         {info && (
           <div className="panel stack">
             <h3>{info.status.replace("_", " ")}</h3>
+            {demo && info.code && <Sample code={info.code} verify={false} />}
             {info.number && (
               <p>
                 {info.number} · {info.type} · {info.issuer} · Issued{" "}
@@ -174,6 +205,7 @@ export function Service({ code, user }: any) {
         {s && (
           <div className="panel stack">
             <h1>{s.name}</h1>
+            {demo && <Sample code={s.code} />}
             <p>{s.description}</p>
             <b>Eligibility</b>
             {s.eligibility}

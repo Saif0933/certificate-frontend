@@ -141,6 +141,122 @@
   font-weight: 500;
   margin: 0 7px;
 }
+.welcome {
+  margin: auto;
+  width: min(940px, 94vw);
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 25px 90px #06133755;
+  overscroll-behavior: contain;
+}
+.welcome::backdrop {
+  background: #06163499;
+  backdrop-filter: blur(5px);
+}
+body:has(.welcome[open]) {
+  overflow: hidden;
+}
+.welcome .card {
+  position: relative;
+  grid-template-columns: 41% 59%;
+}
+.welcome .art {
+  background-position:
+    center 24%,
+    center,
+    center;
+}
+.welcome .art p {
+  font-size: 31px;
+  margin-top: 235px;
+}
+.pane {
+  min-width: 0;
+  align-self: center;
+}
+.welcome .content {
+  padding: 36px 38px 26px;
+  font-size: 14px;
+}
+.welcome .content h1 {
+  font-size: 32px;
+}
+.eyebrow {
+  font-weight: 740;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blue);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.welcome .close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  background: #f1f5fb;
+  color: var(--ink);
+  border-radius: 50%;
+  width: 38px;
+  padding: 0;
+  border: 0;
+}
+.content .link {
+  display: inline;
+  color: var(--blue);
+  background: none;
+  border: none;
+  min-height: 0;
+  padding: 0;
+}
+.registration form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 12px;
+  margin: 22px 0 18px;
+  font-size: 13px;
+}
+.registration label:has(input:is([type="email"], [type="checkbox"])),
+.registration button {
+  grid-column: 1 / -1;
+}
+.registration input:not([type="checkbox"]) {
+  margin-top: 5px;
+  border-radius: 9px;
+  border-color: #ccd6e6;
+  font-size: 16px;
+  color: var(--ink);
+}
+.registration input:focus {
+  outline: 3px solid #e0ebff;
+  border-color: var(--blue);
+}
+.registration button {
+  min-height: 46px;
+  font-size: 16px;
+}
+.error {
+  color: #9f1239;
+  padding: 0 24px 18px;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .welcome {
+    max-width: 470px;
+  }
+  .welcome .content {
+    padding: 32px 20px 20px;
+  }
+  .welcome .content h1 {
+    font-size: 26px;
+  }
+  .welcome .registration form {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    margin-top: 14px;
+  }
+}
 @media (max-width: 760px) {
   .screen {
     padding: 26px 4%;

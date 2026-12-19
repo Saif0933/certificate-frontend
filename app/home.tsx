@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { money, useData, Load, logout } from "./client";
+import { demo } from "./demo";
 export function Header({ user, path }: any) {
   const [open, set] = useState(false);
   return (
@@ -81,8 +82,9 @@ export function Hero() {
             Made <span>simpler.</span>
           </h1>
           <p>
-            Apply online, confirm with our team, pay securely and download your
-            certificate.
+            {demo
+              ? "Try an application, explore demo payments and download a sample certificate."
+              : "Apply online, confirm with our team, pay securely and download your certificate."}
           </p>
           <div className="actions">
             <a href="/services" className="btn">
@@ -122,8 +124,9 @@ export function Services({ home = false }: { home?: boolean }) {
     <section className="wrap services">
       <h2>Our Certificate Services</h2>
       <p>
-        Apply for a range of professional and educational certificates, handled
-        by our team with quick and secure processing.
+        {demo
+          ? "Select a certificate to preview the PDF or try the application process."
+          : "Apply for a range of professional and educational certificates, handled by our team with quick and secure processing."}
       </p>
       {!home && (
         <input
@@ -139,7 +142,21 @@ export function Services({ home = false }: { home?: boolean }) {
           {list.slice(0, home ? 3 : undefined).map((s: any, i: number) => {
             const Icon = [GraduationCap, Users, BriefcaseBusiness][i % 3];
             return (
-              <article key={s.id}>
+              <article key={s.id} className={demo ? "gap-4" : undefined}>
+                {demo && (
+                  <a
+                    href={"/services/" + s.code}
+                    aria-label={"Preview " + s.name}
+                  >
+                    <img
+                      src={"/samples/" + s.code + ".png"}
+                      width="840"
+                      height="590"
+                      alt=""
+                      className="rounded-lg border border-slate-200 w-full"
+                    />
+                  </a>
+                )}
                 <div className="flex items-center gap-4">
                   <div className="tile">
                     {s.thumbnail ? <img src={s.thumbnail} alt="" /> : <Icon />}
@@ -181,8 +198,8 @@ export function How() {
               {
                 [
                   "Apply",
-                  "Call verification",
-                  "Secure payment",
+                  demo ? "Review details" : "Call verification",
+                  demo ? "Demo payment" : "Secure payment",
                   "Download certificate",
                 ][i]
               }
@@ -191,9 +208,15 @@ export function How() {
               {
                 [
                   "Choose a service and submit your application.",
-                  "Our team will call you to confirm your details.",
-                  "Pay the application fee safely online.",
-                  "Get your verified certificate and download instantly.",
+                  demo
+                    ? "Check your fictional applicant details."
+                    : "Our team will call you to confirm your details.",
+                  demo
+                    ? "Try a test card or scan a demo QR code."
+                    : "Pay the application fee safely online.",
+                  demo
+                    ? "Download your sample PDF from My certificates."
+                    : "Get your verified certificate and download instantly.",
                 ][i]
               }
             </p>
@@ -211,11 +234,15 @@ export function FAQ() {
       {[
         [
           "When do I pay?",
-          "After the verification call, an administrator enables payment in your dashboard.",
+          demo
+            ? "After review, choose a demo payment method. No money is charged."
+            : "After the verification call, an administrator enables payment in your dashboard.",
         ],
         [
           "Where can I find my certificate?",
-          "Open My certificates after approval and issuance.",
+          demo
+            ? "Open My certificates in your dashboard to download a sample."
+            : "Open My certificates after approval and issuance.",
         ],
         [
           "Can I save my progress?",

@@ -3,6 +3,8 @@ for (const width of [320, 390, 768, 1280]) {
   test("Responsive catalogue " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    if (await page.getByText(/Demo only\. Use fictional/).count())
+      await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: /Your certificates/ }),
     ).toBeVisible();
