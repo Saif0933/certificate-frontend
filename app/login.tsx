@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowRight,
   Eye,
   EyeOff,
@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { run } from "./client";
-import { demo } from "./demo";
+import { demo, demoLogin } from "./demo";
 import styles from "./login.module.css";
 
 type Credentials = { email: string; password: string; otp?: string };
@@ -29,18 +29,37 @@ export function Login({
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { isReady, isSubmitting },
   } = useForm<Credentials>({ defaultValues: { email: registeredEmail || "" } });
   const content = (
     <div className={styles.content}>
-      <h1>{registeredEmail ? "Account created" : "Welcome back"}</h1>
+      <h1>{registeredEmail ? "Account created" : "Login"}</h1>
       <p>
         {registeredEmail
           ? "Enter your password to log in."
           : demo
-            ? "Use your registered details or demo@example.com / DemoPass1234"
+            ? "Use your registered email or try the demo account."
             : "Log in to your CertifyOne account."}
       </p>
+      {demo && !registeredEmail && !staffChallenge && (
+        <div className={styles.demoAccount}>
+          <div>
+            <span>{demoLogin.email}</span>
+            <span>{demoLogin.password}</span>
+          </div>
+          <button
+            type="button"
+            disabled={!isReady || isSubmitting}
+            onClick={() => {
+              setValue("email", demoLogin.email);
+              setValue("password", demoLogin.password);
+            }}
+          >
+            Fill demo details
+          </button>
+        </div>
+      )}
       <form
         method="post"
         onSubmit={handleSubmit((data) => run(() => submit(data), ""))}

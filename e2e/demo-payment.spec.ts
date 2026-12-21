@@ -1,3 +1,4 @@
+import { signIn } from "./sign-in";
 import { test, expect } from "@playwright/test";
 
 import QRCode from "qrcode";
@@ -6,17 +7,13 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
   test("Demo checkout using " + method, async ({ page }) => {
     if (method === "Debit Card")
       await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/login");
     test.skip(
-      !(await page.getByText(/demo@example.com/).count()),
+      process.env.NEXT_PUBLIC_STATIC_DEMO === "false",
       "Requires static demo mode",
     );
-    await page.locator("#login-email").fill("demo@example.com");
-    await page.locator("#login-password").fill("DemoPass1234");
+    await signIn(page);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    await button("Login").click();
-    await page.waitForURL("**/dashboard");
     await page.goto("/services/graduation");
     await button("Start application").click();
     await button("Continue").click();

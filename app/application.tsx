@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useData, post, get, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
 import { demo } from "./demo";
+import { portalUrl } from "./registration-options";
 import { DemoCheckout } from "./demo-checkout";
 import { Sample } from "./samples";
 export function Download({ path, title }: any) {
@@ -420,7 +421,24 @@ export default function Application({ appId, user }: any) {
             {a.number} · {label(a.status)} ·{" "}
             {money(a.snapshot.fee + a.snapshot.tax)}
           </p>
-          {owner && ["DRAFT", "ACTION_REQUIRED"].includes(a.status) ? (
+          {demo && a.snapshot.registrationPath ? (
+            <div className="panel stack">
+              <h3>Official registration</h3>
+              <p>
+                This test payment did not submit an application or issue a
+                certificate. You can register for free on the official Udyam
+                portal.
+              </p>
+              <a
+                className="btn"
+                href={portalUrl(a.snapshot.registrationPath)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open official portal
+              </a>
+            </div>
+          ) : owner && ["DRAFT", "ACTION_REQUIRED"].includes(a.status) ? (
             <Wizard key={appId} a={a} base={base} values={values} />
           ) : (
             <>

@@ -1,4 +1,4 @@
-﻿import { CreditCard, Smartphone } from "lucide-react";
+import { CreditCard, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { money, post, run } from "./client";
@@ -16,7 +16,7 @@ function TestCard({ method }: { method: CardMethod }) {
   return (
     <fieldset className="stack">
       <legend className="mb-2 font-semibold">{method} details</legend>
-      <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-950">
+      <div className="rounded-lg bg-violet-50 p-3 text-sm text-violet-950">
         <p>Use only these test details. Never enter a real card.</p>
         <strong className="tabular-nums">{number}</strong>
         <p>Expiry 12/35 · CVV 123 · Use a fictional name.</p>
@@ -162,6 +162,7 @@ export function DemoCheckout({ application, base }: CheckoutProps) {
         Payment
       </h1>
       <form
+        method="post"
         autoComplete="off"
         className="panel stack"
         onSubmit={async (event) => {
@@ -175,13 +176,13 @@ export function DemoCheckout({ application, base }: CheckoutProps) {
           setBusy(false);
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-violet-50 p-4">
           <div>
             <p className="text-sm text-slate-600">{application.number}</p>
             <strong>{name}</strong>
           </div>
           <div>
-            <p className="text-sm text-slate-600">Total due</p>
+            <p className="text-sm text-slate-600">Test amount</p>
             <strong className="text-2xl">{total}</strong>
           </div>
         </div>
@@ -195,9 +196,9 @@ export function DemoCheckout({ application, base }: CheckoutProps) {
               return (
                 <label
                   key={option}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 hover:border-blue-400 has-checked:border-blue-600 has-checked:bg-blue-50"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 hover:border-violet-400 has-checked:border-violet-600 has-checked:bg-violet-50"
                 >
-                  <Icon size={22} className="text-blue-700" aria-hidden />
+                  <Icon size={22} className="text-violet-700" aria-hidden />
                   <span className="flex-1">
                     {option}
                     <small className="block font-normal text-slate-600">
@@ -224,8 +225,8 @@ export function DemoCheckout({ application, base }: CheckoutProps) {
         ) : method ? (
           <TestCard key={method} method={method} />
         ) : null}
-        <p className="text-sm text-slate-600">
-          Demo payment only. No money will be charged.
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          Test payment only. No money will be charged.
         </p>
         <button type="submit" disabled={!method || busy}>
           {busy

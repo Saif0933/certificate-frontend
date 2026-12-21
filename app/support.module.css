@@ -1,0 +1,190 @@
+.screen {
+  background: linear-gradient(#f7f3ff, #fff 410px);
+  padding-bottom: clamp(32px, 5vw, 72px);
+}
+.container,
+.latest {
+  width: min(90%, 1220px);
+  margin-inline: auto;
+  padding-top: clamp(24px, 3vw, 44px);
+}
+.crumbs,
+.heading,
+.heading a,
+.cards span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crumbs,
+.heading {
+  flex-wrap: wrap;
+}
+.crumbs {
+  margin-bottom: 22px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.crumbs a,
+.heading a,
+.cards span {
+  color: var(--purple);
+  font-weight: 650;
+}
+.crumbs a:hover,
+.heading a:hover,
+.cards a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.subtitle {
+  color: var(--muted);
+  margin: 10px 0 clamp(22px, 2vw, 32px);
+  font-size: clamp(15px, 1.25vw, 18px);
+}
+.help,
+.cards {
+  display: grid;
+  gap: clamp(14px, 1.6vw, 24px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.help > div,
+.cards a {
+  display: flex;
+  padding: clamp(20px, 2vw, 30px);
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 18px #40106809;
+}
+.help > div {
+  align-items: flex-start;
+  flex-direction: column;
+  color: var(--ink);
+  gap: 12px;
+}
+.help h2 {
+  text-align: left;
+  font-size: clamp(20px, 1.75vw, 26px);
+  margin: 0;
+}
+.help h2::before,
+.help h2::after,
+.heading h2::after {
+  display: none;
+}
+.help > div > svg {
+  color: var(--purple);
+}
+.help > div:first-child {
+  background: linear-gradient(115deg, #351465, #6224b8);
+  color: white;
+  border-color: transparent;
+}
+.help > div:first-child > svg {
+  color: var(--yellow);
+}
+.help a {
+  margin-top: auto;
+  min-height: 44px;
+}
+.help > div:first-child a {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: transparent;
+}
+.help p {
+  margin-bottom: 8px;
+  max-width: 52ch;
+}
+.heading {
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+.heading h2 {
+  font-size: clamp(22px, 2vw, 30px);
+  margin-bottom: 0;
+  gap: 10px;
+}
+.heading h2::before {
+  width: 5px;
+  height: 1em;
+}
+.heading a {
+  min-height: 42px;
+  font-size: 14px;
+}
+.cards a {
+  height: 100%;
+  gap: 16px;
+}
+.cards a:is(:hover, :focus-visible) {
+  border-color: #c0a4ed;
+  box-shadow: 0 8px 20px #41129810;
+}
+.cards a > svg {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 13px;
+  flex: none;
+  background: #f3ecff;
+  color: var(--purple);
+}
+.cards li:nth-child(2n) a > svg {
+  background: #fff3c9;
+  color: #814400;
+}
+.cards a > div {
+  display: flex;
+  flex-direction: column;
+}
+.cards h3 {
+  font-size: clamp(18px, 1.45vw, 22px);
+  font-weight: 720;
+}
+.cards p {
+  margin: 8px 0 16px;
+  color: var(--muted);
+}
+.cards span {
+  margin-top: auto;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .help,
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cards a {
+    padding: 18px;
+    gap: 12px;
+  }
+  .cards a > svg {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+  }
+  .cards p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .help a {
+    width: 100%;
+    padding-inline: 10px;
+  }
+  .cards a {
+    display: block;
+  }
+  .cards a > svg {
+    margin-bottom: 12px;
+  }
+  .heading {
+    gap: 0;
+  }
+  .heading a {
+    font-size: 13px;
+    gap: 4px;
+  }
+}

@@ -23,7 +23,12 @@ function Overview({ rows, admin }: any) {
     Applications: rows.length,
     Pending: rows.filter(
       (r: any) =>
-        !["REJECTED", "CANCELLED", "CERTIFICATE_ISSUED"].includes(r.status),
+        ![
+          "REJECTED",
+          "CANCELLED",
+          "CERTIFICATE_ISSUED",
+          "TEST_PAYMENT_COMPLETE",
+        ].includes(r.status),
     ).length,
     "Payment pending": count("PAYMENT_PENDING"),
     Approved: count("APPROVED") + count("CERTIFICATE_ISSUED"),
@@ -244,12 +249,13 @@ export default function Dashboard({ page, user, appId }: any) {
       <Button
         variant="outline"
         className="toggleSide"
+        aria-controls="dashboard-links"
         aria-expanded={open}
         onClick={() => toggle(!open)}
       >
         Dashboard menu
       </Button>
-      <aside className={open ? "stack" : "stack folded"}>
+      <aside id="dashboard-links" className={open ? "stack" : "stack folded"}>
         <b>{user.name}</b>
         {links.map((k) => (
           <a
@@ -269,7 +275,16 @@ export default function Dashboard({ page, user, appId }: any) {
           <Application {...{ user, appId }} />
         ) : (
           <>
-            <h1>{label(page)}</h1>
+            {page === "support" ? (
+              <div className="actions justify-between">
+                <h1>Support</h1>
+                <a className="btn outlineBtn" href="/support/updates">
+                  View all updates
+                </a>
+              </div>
+            ) : (
+              <h1>{label(page)}</h1>
+            )}
             {records.includes(page) ? (
               <Load query={q}>
                 {demo &&
@@ -301,17 +316,26 @@ export default function Dashboard({ page, user, appId }: any) {
                     saved();
                   }}
                 />
-                <h3>Change password</h3>
-                <Form
-                  fields={{
-                    current: ["Current password", "password"],
-                    ...pass,
-                  }}
-                  submit={async (data: any) => {
-                    await post("/auth/change", data);
-                    location.assign("/login");
-                  }}
-                />
+                {demo && user.preview ? (
+                  <p>
+                    Demo profile changes stay in this tab. The demo password is
+                    fixed.
+                  </p>
+                ) : (
+                  <>
+                    <h3>Change password</h3>
+                    <Form
+                      fields={{
+                        current: ["Current password", "password"],
+                        ...pass,
+                      }}
+                      submit={async (data: any) => {
+                        await post("/auth/change", data);
+                        location.assign("/login");
+                      }}
+                    />
+                  </>
+                )}
               </>
             ) : (
               <Management {...{ user, page }} />

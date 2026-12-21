@@ -73,12 +73,14 @@ type AuthProps = {
   onRegistered?: (email: string) => void;
   registeredEmail?: string;
   onRegister?: () => void;
+  onSignedIn?: () => void;
 };
 export function Auth({
   page,
   onRegistered,
   registeredEmail,
   onRegister,
+  onSignedIn,
 }: AuthProps) {
   const [done, set] = useState("");
   const [staffChallenge, setStaffChallenge] = useState(false);
@@ -87,6 +89,11 @@ export function Auth({
       throw Error("Passwords must match");
     if (data.email && !z.string().email().safeParse(data.email).success)
       throw Error("Enter a valid email address.");
+    if (page === "register") {
+      if (!data.name?.trim()) throw Error("Enter your full name.");
+      if (!/^\+?\d{10,15}$/.test(data.mobile))
+        throw Error("Enter a valid mobile number.");
+    }
     const result = await post(
       "/auth/" + (page === "confirm-email" ? "verify" : page),
       { ...data, token: location.hash.slice(1) },
@@ -99,6 +106,7 @@ export function Auth({
         setStaffChallenge(true);
         return;
       }
+      if (onSignedIn) return onSignedIn();
       const dest = new URLSearchParams(location.search).get("service");
       location.assign(
         dest ? "/services/" + encodeURIComponent(dest) : "/dashboard",

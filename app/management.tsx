@@ -84,7 +84,9 @@ export function Management({ page, user }: any) {
               onChange={(e) => set(e.target.value)}
             />
           )}
-          {!rows.length && <p>No {page} yet.</p>}
+          {!rows.length && (
+            <p>No {page === "support" ? "support tickets" : page} yet.</p>
+          )}
           {rows
             .filter((x) =>
               JSON.stringify(x).toLowerCase().includes(term.toLowerCase()),

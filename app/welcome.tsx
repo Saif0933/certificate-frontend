@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { demo } from "./demo";
 import { Auth } from "./forms";
 import styles from "./login.module.css";
 
-export function Welcome({ onClose }: { onClose: () => void }) {
+export function Welcome({
+  onDismiss,
+  onSignedIn,
+}: {
+  onDismiss: () => void;
+  onSignedIn: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<"register" | "login">("login");
   const [email, setEmail] = useState("");
@@ -30,12 +37,9 @@ export function Welcome({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      onClose={onDismiss}
       className={styles.welcome}
       aria-label={page === "register" ? "Create account" : "Login"}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) dialog.current?.close();
-      }}
     >
       <div className={styles.card}>
         <button
@@ -44,27 +48,28 @@ export function Welcome({ onClose }: { onClose: () => void }) {
           aria-label="Close"
           onClick={() => dialog.current?.close()}
         >
-          <X size={20} />
+          <X size={21} aria-hidden />
         </button>
         <div className={styles.art}>
           <p>
-            Your CertifyOne
+            Welcome to
             <br />
-            account
+            CertifyOne
           </p>
           <span>
-            Udyam services open on government websites. You can use them without
-            a CertifyOne account.
+            Sign in to fill out your forms, review your details and track
+            payments.
           </span>
         </div>
         <div className={styles.pane}>
           {page === "register" ? (
             <div className={styles.content}>
-              <div className={styles.eyebrow}>CertifyOne demo</div>
+              <div className={styles.eyebrow}>CertifyOne</div>
               <h1>Create account</h1>
               <p>
-                This test account stays in your browser. Use a unique test
-                password.
+                {demo
+                  ? "Use a test password. Your account stays in this browser."
+                  : "Register your email address, then sign in to continue."}
               </p>
               <div className={styles.registration}>
                 <Auth
@@ -89,6 +94,7 @@ export function Welcome({ onClose }: { onClose: () => void }) {
               key="login"
               page="login"
               registeredEmail={email}
+              onSignedIn={onSignedIn}
               onRegister={() => switchPage("register")}
             />
           )}

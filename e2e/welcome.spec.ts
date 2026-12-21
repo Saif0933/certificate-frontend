@@ -1,58 +1,77 @@
 import { expect, test } from "@playwright/test";
+import { createAccount, email, password } from "./sign-in";
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  const login = page
-    .getByRole("banner")
-    .getByRole("button", { name: "Login", exact: true });
-  test.skip(!(await login.count()), "Requires static demo mode");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await login.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
-test("Account dialog opens on demand and stays dismissed on reload", async ({
+test("Guests can close and reopen login while services remain protected", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  const dialog = page.getByRole("dialog");
-  expect(
-    await dialog.evaluate((box) => box.scrollWidth <= box.clientWidth),
-  ).toBe(true);
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Login" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await dialog.getByRole("button", { name: "Close" }).click();
-  await expect(dialog).toBeHidden();
-  await page.reload();
-  await expect(page.locator("#registration")).toBeVisible();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("link", { name: "Get Started" }).click();
+  await expect(page.locator("#registration")).toBeInViewport();
+  await page
+    .getByRole("link", { name: "New Registration", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("input[name='Applicant name']")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Print Certificate", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Create account" }).click();
+  await page
+    .getByRole("dialog", { name: "Create account" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  await page.getByRole("banner").getByRole("link", { name: "Login" }).click();
+  await expect(dialog).toBeVisible();
+  await page.goto("/new-registration");
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("input[name='Applicant name']")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(dialog).toHaveCount(0);
+  await page.goto("/dashboard/payments");
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("link", { name: "View payments" })).toHaveCount(
+    0,
+  );
 });
 
-test("Create an account, sign in and check a sample certificate", async ({
+test("Registration requires signing in with the matching password before services unlock", async ({
   page,
   context,
 }) => {
+  test.skip(
+    process.env.NEXT_PUBLIC_STATIC_DEMO === "false",
+    "Requires static demo mode",
+  );
+  await page.goto("/");
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Create account" }).click();
-  const email = "sample@example.test";
-  const password = "ExampleOnly1234";
-  await dialog.getByLabel("Full name").fill("Demo Visitor");
-  await dialog.getByLabel("Mobile number").fill("9000000000");
-  await dialog.getByLabel("Email address").fill(email);
-  await dialog.getByLabel("Password (12+ characters)").fill(password);
-  await dialog.getByLabel("Confirm password").fill(password);
-  await dialog.getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "Create account" }).click();
-  await expect(dialog.getByText("Account created")).toBeVisible();
-  await expect(dialog.locator("#login-email")).toHaveValue(email);
+  await createAccount(page);
+  await dialog.locator("#login-password").fill("WrongPassword999");
+  await dialog.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Incorrect email or password",
+  );
   await dialog.locator("#login-password").fill(password);
-  await dialog.getByRole("button", { name: "Login" }).click();
-  await page.waitForURL("**/dashboard");
-  await page.goto("/dashboard/certificates");
-  await expect(page.getByText("Download PDF")).toHaveCount(3);
-  const download = page.waitForEvent("download");
-  await page.getByText("Download PDF").first().click();
-  expect((await download).suggestedFilename()).toBe("graduation.pdf");
-  await page.getByText("SAMPLE-001", { exact: true }).click();
-  await expect(page.getByText("SAMPLE MATCH")).toBeVisible();
+  await dialog.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Dashboard" }),
+  ).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
+  await page.getByRole("button", { name: "Logout" }).click();
+  await expect(page.getByRole("dialog", { name: "Login" })).toBeVisible();
   await page.close();
   const next = await context.newPage();
   await next.goto("/login");
@@ -60,4 +79,11 @@ test("Create an account, sign in and check a sample certificate", async ({
   await next.locator("#login-password").fill(password);
   await next.getByRole("button", { name: "Login", exact: true }).click();
   await next.waitForURL("**/dashboard");
+  await next.goto("/dashboard/certificates");
+  await expect(next.getByText("Download PDF")).toHaveCount(3);
+  const download = next.waitForEvent("download");
+  await next.getByText("Download PDF").first().click();
+  expect((await download).suggestedFilename()).toBe("graduation.pdf");
+  await next.getByText("SAMPLE-001", { exact: true }).click();
+  await expect(next.getByText("SAMPLE MATCH")).toBeVisible();
 });

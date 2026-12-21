@@ -1,12 +1,12 @@
 # CertifyOne
 
-A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). New Registration and UAM Migration open local preparation forms with an editable review. Entries and selected files stay on the page and are not saved or sent anywhere. Users complete their application separately on the official portal. The forms use state and district names from the [Local Government Directory](https://lgdirectory.gov.in/) via the [8 December 2026 snapshot](https://github.com/ramSeraph/opendata/releases/download/lgd-latest/districts.08Dec2026.csv.7z).
+A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). New Registration, UAM Migration and Assisted UAM open local preparation forms with an editable review. Entries and selected files stay on the page. In browser demo mode, Continue to payment creates a ₹499 test checkout tied to the signed-in account. Only the service and payment metadata are retained for the dashboard. No money moves, no form is filed and no Udyam certificate is issued. Users complete their application separately on the official portal. The forms use state and district names from the [Local Government Directory](https://lgdirectory.gov.in/) via the [8 December 2026 snapshot](https://github.com/ramSeraph/opendata/releases/download/lgd-latest/districts.08Dec2026.csv.7z).
 
 ## Temporary browser demo
 
 Development and production builds currently use the browser demo by default. Run `npm run dev` locally or deploy the Next.js app over HTTPS with `npm run build` and `npm start`. The demo uses no database, payment provider or API server. Leave `NEXT_PUBLIC_STATIC_DEMO` unset or set it to `true` at build time.
 
-Register with fictional details or sign in with `demo@example.com` and `DemoPass1234`. Choose Login on the homepage to open the account dialog. The browser remembers accounts, applications and simulated payments for that site. Sign-in sessions are per tab. Clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
+The login dialog opens on arrival. Choose **Fill demo details** or enter `demo@example.com` and `DemoPass1234`, then select **Login**. This sample profile and its test activity stay in the current tab. The demo login is unavailable in backend mode. For a separate profile, create an account with fictional details and a unique test password, then sign in using the same email and password to continue to the requested service. The browser remembers accounts, applications and simulated payments for that site. Sign-in sessions are per tab. Clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
 
 ## Local use with the backend
 
@@ -95,7 +95,3 @@ Restore into an isolated environment with disabled outbound notifications. Check
 Local checks were grouped across milestones. They were not run separately after each of the 15 phases. Tests exercise application submission, calls, authorization boundaries, simulated signed capture/failure/refund events, replay protection, scanned upload, PDF generation, temporary object downloads, verification and revocation. A provider order and refund row are arranged directly in the isolated integration test. No provider-side test payment or refund has been made.
 
 Open items before release include provider and issuer onboarding, independent security and accessibility assessment, full load and disaster recovery testing, external delivery and TLS checks, end-to-end browser coverage of staff and checkout actions, failed refund recovery, configurable refund policy enforcement beyond full refunds, per-record retention and consent administration, complete OpenAPI body schemas, template logos and multilingual font support. The current list filtering and pagination are primarily client-side. Production scale requires server-side list pagination and bounded exports. Website copy is editable and needs operator review. Keep the system in development until those checks are complete.
-
-
-Email: demo@example.com
-Password: DemoPass1234

@@ -1,23 +1,77 @@
 "use client";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { client, useData } from "../client";
-import { Header, Home, Services, FAQ, How, Footer, Notice } from "../home";
+import {
+  Header,
+  QuickServices,
+  Home,
+  Services,
+  FAQ,
+  How,
+  Footer,
+  Notice,
+} from "../home";
 import { Auth, Info, Service, Verify } from "../forms";
+import { isRegistrationPath } from "../registration-options";
 import { RegistrationForm } from "../registration-form";
+import { Support } from "../support";
+import { Welcome } from "../welcome";
 import Dashboard from "../dashboard";
 function Portal() {
+  const [login, setLogin] = useState<{ service?: string } | null>({});
   const path = usePathname(),
     [, page, code, key] = path.split("/"),
     user = useData("/me");
+  const publicPage = [
+    "login",
+    "register",
+    "forgot",
+    "reset",
+    "confirm-email",
+    "terms",
+    "privacy",
+    "refunds",
+  ].includes(page);
+  if (!publicPage && !user.data) {
+    function dismiss() {
+      if (path !== "/") window.history.replaceState(null, "", "/");
+      setLogin(null);
+    }
+    function requireLogin(service: string) {
+      setLogin({ service });
+    }
+    return (
+      <>
+        <div inert={user.isLoading}>
+          <Header path="/" onLogin={() => setLogin({})} />
+          <main>
+            <QuickServices requireLogin={requireLogin} />
+            <Home requireLogin={requireLogin} />
+          </main>
+        </div>
+        {!user.isLoading && login && (
+          <Welcome
+            onDismiss={dismiss}
+            onSignedIn={() =>
+              login.service ? location.assign(login.service) : location.reload()
+            }
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <Header path={path} user={user.data} />
       <main>
+        {user.data && <QuickServices />}
         {!page ? (
           <Home />
-        ) : path === "/new-registration" || path === "/uam-migration" ? (
-          <RegistrationForm key={path} migration={path === "/uam-migration"} />
+        ) : isRegistrationPath(path) ? (
+          <RegistrationForm key={path} path={path} user={user.data} />
         ) : page === "services" ? (
           code ? (
             <Service code={code} user={user.data} />
@@ -26,30 +80,21 @@ function Portal() {
           )
         ) : page === "how" ? (
           <How />
+        ) : path === "/support" || path === "/support/updates" ? (
+          <Support all={code === "updates"} />
         ) : page === "faq" ? (
           <FAQ />
         ) : page === "verify" ? (
           <Verify />
         ) : page === "dashboard" ? (
-          user.isLoading ? (
-            <p className="wrap">Loading…</p>
-          ) : user.data ? (
-            <Dashboard user={user.data} page={code || "overview"} appId={key} />
-          ) : (
-            <Auth page="login" />
-          )
+          <Dashboard user={user.data} page={code || "overview"} appId={key} />
         ) : ["login", "register", "forgot", "reset", "confirm-email"].includes(
             page,
           ) ? (
           <Auth page={page} />
-        ) : [
-            "privacy",
-            "terms",
-            "refunds",
-            "about",
-            "support",
-            "contact",
-          ].includes(page) ? (
+        ) : ["privacy", "terms", "refunds", "about", "contact"].includes(
+            page,
+          ) ? (
           <Info page={page} />
         ) : (
           <p className="wrap">
@@ -57,7 +102,7 @@ function Portal() {
           </p>
         )}
       </main>
-      <Footer />
+      {user.data && <Footer />}
       <Notice />
     </>
   );

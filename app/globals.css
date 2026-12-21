@@ -1,8 +1,10 @@
 @import "tailwindcss";
 :root {
-  --blue: #003cec;
-  --ink: #060f3f;
-  --line: #dbe4f0;
+  --yellow: #ffcf32;
+  --muted: #61586e;
+  --purple: #6529c9;
+  --ink: #23123f;
+  --line: #e8e0f2;
 }
 body {
   color: var(--ink);
@@ -22,7 +24,6 @@ main {
 header {
   position: relative;
   z-index: 4;
-  border-bottom: 1px solid #e8edf4;
   background: white;
 }
 .brand,
@@ -35,22 +36,19 @@ h2 {
   gap: 10px;
 }
 .brand {
+  white-space: nowrap;
   font-size: clamp(22px, 2vw, 29px);
   font-weight: 830;
   letter-spacing: -1px;
 }
-.brand i {
-  width: 1.42em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: conic-gradient(
-    #07335a 13%,
-    transparent 13% 36%,
-    #4be3ad 37%,
-    #076aff 69%,
-    #07335a
-  );
-  mask: radial-gradient(transparent 36%, black 38%);
+.brand svg {
+  width: 1.51em;
+  height: 1.51em;
+  color: var(--purple);
+}
+.brand b {
+  color: var(--purple);
+  font-weight: inherit;
 }
 .actions {
   flex-wrap: wrap;
@@ -58,9 +56,9 @@ h2 {
 }
 button,
 .btn {
-  background: var(--blue);
+  background: var(--purple);
   color: white;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--purple);
   border-radius: 7px;
   padding: 9px 21px;
   justify-content: center;
@@ -109,15 +107,28 @@ h2:after {
   content: "";
   height: 3px;
   width: 1em;
-  background: #10d898;
+  background: var(--yellow);
   border-radius: 3px;
   flex: none;
 }
-.gridform,
-.metrics {
+.gridform {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(14px, 2vw, 30px);
+}
+.metrics {
+  display: grid;
+  gap: clamp(10px, 1.25vw, 18px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+.metric {
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+}
+.metric h3 {
+  font-size: 24px;
+  color: var(--purple);
 }
 .panel,
 details,
@@ -138,18 +149,18 @@ h3 {
   padding: 40px 0;
 }
 footer {
-  background: #071538;
-  color: #c6d4ed;
+  background: #1d0e34;
+  color: #ded2ef;
   padding: 32px 0 20px;
   font-size: 14px;
 }
 footer a:hover {
-  color: #78efd2;
+  color: var(--yellow);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 footer a:focus-visible {
-  outline: 3px solid #78efd2;
+  outline: 3px solid var(--yellow);
   outline-offset: 3px;
 }
 .foot-help,
@@ -163,8 +174,8 @@ footer a:focus-visible {
 }
 .foot-help {
   gap: 18px;
-  background: #11295a;
-  border: 1px solid #294779;
+  background: #331958;
+  border: 1px solid #54327d;
   border-radius: 18px;
   padding: 24px 28px;
 }
@@ -175,8 +186,8 @@ footer a:focus-visible {
   flex-shrink: 0;
 }
 .help-icon {
-  background: #154568;
-  color: #6cf3ce;
+  background: #4d2978;
+  color: var(--yellow);
   width: 52px;
   height: 52px;
 }
@@ -188,9 +199,9 @@ footer a:focus-visible {
 .foot-help .btn {
   margin-left: auto;
   flex: none;
-  background: #60e9c7;
+  background: var(--yellow);
   border-color: transparent;
-  color: #06183b;
+  color: var(--ink);
   min-height: 45px;
 }
 .foot-links {
@@ -215,14 +226,11 @@ footer a:focus-visible {
   width: fit-content;
   font-size: 25px;
 }
-.foot-intro .brand i {
-  background: conic-gradient(
-    #d3f2ff 13%,
-    transparent 13% 36%,
-    #55eac1 37%,
-    #408aff 69%,
-    #d3f2ff
-  );
+.foot-intro .brand svg {
+  color: white;
+}
+.foot-intro .brand b {
+  color: var(--yellow);
 }
 .foot-intro p {
   max-width: 31ch;
@@ -231,11 +239,11 @@ footer a:focus-visible {
 }
 .foot-email {
   gap: 8px;
-  color: #78efd2;
+  color: var(--yellow);
   overflow-wrap: anywhere;
 }
 .foot-bottom {
-  border-top: 1px solid #2b3c62;
+  border-top: 1px solid #4d366b;
   gap: 26px;
   justify-content: space-between;
   padding-top: 20px;
@@ -249,7 +257,7 @@ footer a:focus-visible {
   width: 40px;
   height: 40px;
   color: white;
-  border: 1px solid #51648a;
+  border: 1px solid #765a91;
 }
 @media (max-width: 880px) {
   .foot-links {
@@ -323,7 +331,7 @@ footer a:focus-visible {
 .applicant legend span,
 .applicant h4 {
   font-weight: 750;
-  color: #123674;
+  color: #4b2977;
   display: flex;
   gap: 9px;
   align-items: center;
@@ -331,7 +339,7 @@ footer a:focus-visible {
   font-size: 16px;
 }
 .applicant legend svg {
-  color: #007b66;
+  color: var(--purple);
 }
 .applicant h4 {
   margin-bottom: 14px;
@@ -364,8 +372,8 @@ footer a:focus-visible {
   margin-top: 6px;
 }
 .personal-grid :is(input, select, textarea):focus {
-  outline: 3px solid #d4e3ff;
-  border-color: var(--blue);
+  outline: 3px solid #eee4ff;
+  border-color: var(--purple);
 }
 .personal-grid .full-row {
   grid-column: 1/-1;
@@ -384,14 +392,14 @@ textarea {
 input[type="checkbox"],
 input[type="radio"] {
   width: auto;
-  accent-color: var(--blue);
+  accent-color: var(--purple);
   margin-right: 8px;
 }
 input[type="file"] {
   cursor: pointer;
 }
 input::file-selector-button {
-  color: var(--blue);
+  color: var(--purple);
   margin-right: 1em;
   font-weight: 650;
 }
@@ -401,6 +409,16 @@ summary {
 }
 summary {
   cursor: pointer;
+}
+summary::marker {
+  color: var(--purple);
+}
+details[open] summary {
+  color: var(--purple);
+  margin-bottom: 10px;
+}
+:focus-visible {
+  outline-color: var(--purple);
 }
 details {
   margin: 12px auto;
@@ -412,7 +430,7 @@ details {
   grid-template-columns: minmax(0, 1fr);
 }
 .stack a:not(.btn) {
-  color: #033bcb;
+  color: var(--purple);
   text-decoration: underline;
 }
 .notice {
@@ -429,8 +447,16 @@ details {
   border-radius: 10px;
 }
 @media (max-width: 960px) {
-  .metrics {
-    grid-template-columns: 1fr 1fr;
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .workspace .gridform {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace .gridform > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 700px) {
@@ -444,9 +470,19 @@ details {
   h2 {
     font-size: clamp(18px, 5vw, 26px);
   }
-  .gridform,
   .metrics {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric {
+    font-size: 14px;
+    padding: 14px;
+  }
+  .metric:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .gridform,
+  .workspace .gridform {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
   .panel {
@@ -470,11 +506,11 @@ button.toggleSide {
 .workspace {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  gap: 30px;
-  padding: 32px 0;
+  gap: clamp(18px, 2.3vw, 30px);
+  padding: clamp(18px, 3vw, 32px) 0;
 }
 .workspace aside {
-  background: #f3f7ff;
+  background: #f8f5ff;
   border-radius: 16px;
   padding: 18px;
   align-self: start;
@@ -482,11 +518,11 @@ button.toggleSide {
 }
 .workspace aside a {
   padding: 9px;
-  color: #142250 !important;
+  color: var(--ink) !important;
   text-decoration: none !important;
 }
 .workspace aside .selected {
-  background: #dceaff;
+  background: #ebdfff;
   border-radius: 6px;
   font-weight: 700;
 }
@@ -495,11 +531,41 @@ button.toggleSide {
     grid-template-columns: minmax(0, 1fr);
   }
   .workspace aside {
-    display: flex;
-    flex-wrap: wrap;
-    font-size: 13px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+    font-size: 14px;
+    padding: 12px;
   }
   .workspace aside b {
-    width: 100%;
+    grid-column: 1/-1;
+    padding: 4px 9px;
+  }
+}
+
+.workspace
+  form.stack
+  > label
+  > :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  display: block;
+  margin-top: 6px;
+}
+.workspace form.stack textarea {
+  min-height: 112px;
+}
+.workspace form.stack {
+  max-width: 760px;
+}
+.workspace :is(button, .btn, aside a) {
+  min-height: 44px;
+}
+@media (min-width: 701px) {
+  .workspace form.stack > button {
+    justify-self: start;
+    min-width: 140px;
+  }
+}
+@media (max-width: 480px) {
+  .workspace .actions > :is(button, .btn) {
+    flex: 1 1 auto;
   }
 }

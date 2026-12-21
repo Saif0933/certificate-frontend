@@ -1,0 +1,188 @@
+.archive {
+  margin: clamp(18px, 2vw, 28px) 0 clamp(32px, 4vw, 56px);
+}
+.intro,
+.more,
+.intro a,
+.archive td a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.intro,
+.more {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.intro {
+  margin-bottom: 16px;
+}
+.intro h2 {
+  justify-content: start;
+  font-size: clamp(19px, 1.7vw, 24px);
+  text-align: left;
+  margin: 0;
+  gap: 10px;
+}
+.intro h2::before {
+  width: 5px;
+  height: 1em;
+}
+.intro h2::after {
+  display: none;
+}
+.intro a {
+  color: var(--purple);
+  font-size: 14px;
+  padding-block: 6px;
+  font-weight: 600;
+}
+.intro a:hover {
+  text-decoration: underline;
+}
+.archive table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 4px 18px #35106e0a;
+  border: 1px solid var(--line);
+}
+.archive th,
+.archive td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 15px 12px;
+}
+.archive th {
+  background: #412074;
+  color: white;
+  font-size: 14px;
+  font-weight: 630;
+}
+.archive th:first-child {
+  width: 78px;
+  text-align: center;
+  border-top-left-radius: 15px;
+}
+.archive th:nth-child(3) {
+  width: 170px;
+}
+.archive th:last-child {
+  width: 142px;
+  border-top-right-radius: 15px;
+}
+.archive tbody tr + tr td {
+  border-top: 1px solid var(--line);
+}
+.archive td:first-child {
+  text-align: center;
+}
+.archive td:first-child span {
+  display: inline-grid;
+  place-items: center;
+  background: #f2ecff;
+  color: #5926a9;
+  border-radius: 9px;
+  padding: 4px;
+  font-size: 14px;
+  min-width: 30px;
+  font-weight: 680;
+}
+.archive td:nth-child(2) {
+  font-size: 16px;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.archive td a {
+  justify-content: center;
+  width: min(100%, 138px);
+  min-height: 44px;
+  padding: 9px 6px;
+  border-radius: 10px;
+  background: #f6f1ff;
+  color: #5720b5;
+  border: 1px solid #e2d4fa;
+  font-size: 14px;
+  font-weight: 660;
+}
+.archive td a:is(:hover, :focus-visible) {
+  background: var(--purple);
+  color: white;
+}
+.archive time,
+.more {
+  color: var(--muted);
+  font-size: 14px;
+}
+.more {
+  margin-top: 16px;
+}
+.more button {
+  min-height: 44px;
+  color: var(--purple);
+  padding-inline: 14px;
+}
+@media (max-width: 760px) {
+  .archive table,
+  .archive tbody {
+    display: block;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+  .archive thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .archive tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "number date"
+      "title title"
+      "action action";
+    gap: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 14px #35106e09;
+    border-radius: 16px;
+    padding: clamp(14px, 4vw, 20px);
+    align-items: center;
+  }
+  .archive tbody tr + tr {
+    margin-top: 14px;
+  }
+  .archive td,
+  .archive tbody tr + tr td {
+    border: none;
+    padding: 0;
+  }
+  .archive td:first-child {
+    grid-area: number;
+  }
+  .archive td:nth-child(2) {
+    grid-area: title;
+  }
+  .archive td:nth-child(3) {
+    grid-area: action;
+  }
+  .archive td:last-child {
+    grid-area: date;
+    text-align: right;
+  }
+  .archive td a {
+    width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .more button {
+    width: 100%;
+  }
+}

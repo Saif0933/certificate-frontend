@@ -1,8 +1,9 @@
+import { signIn } from "./sign-in";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openForm(page: Page, title: string, width: number) {
   await page.setViewportSize({ width, height: 800 });
-  await page.goto("/");
+  await signIn(page);
   await page
     .getByRole("main")
     .getByRole("link", { name: title, exact: true })
@@ -56,13 +57,11 @@ test("Registration validates fields, resets district and retains the file during
       .locator("input[type=file]")
       .evaluate((el) => el.matches(":invalid")),
   ).toBe(true);
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "example.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("Test file"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "example.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("Test file"),
+  });
   await review.click();
   expect(
     await page.getByRole("checkbox").evaluate((el) => el.matches(":invalid")),
@@ -83,6 +82,15 @@ test("Registration validates fields, resets district and retains the file during
   await page.getByRole("button", { name: "Edit details" }).click();
   await expect(district).toHaveValue("Pune");
   await expect(page.locator("input[type=file]")).toHaveValue(/example\.pdf/);
+  await review.click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(
+    page.getByText("New Registration · Test checkout"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pay ₹499" })).toBeDisabled();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "example.pdf",
+  );
 });
 
 test("Migration limits typed and pasted updates, hides the hint on focus and omits changes for No", async ({
@@ -127,4 +135,94 @@ test("Migration limits typed and pasted updates, hides the hint on focus and omi
     "href",
     "https://udyamregistration.gov.in/UdyamRegistrationExist.aspx",
   );
+});
+
+for (const width of [320, 1280]) {
+  test(
+    "Assisted UAM opens locally and validates required details at " + width,
+    async ({ page }) => {
+      await openForm(page, "Assisted UAM", width);
+      await expect(page).toHaveURL(/\/assisted-uam$/);
+      const number = page.getByLabel("Udyam registration number");
+      const mobile = page.getByLabel("Mobile number");
+      const email = page.getByLabel("Email ID");
+      const state = page.getByRole("combobox", { name: "State" });
+      const terms = page.getByRole("checkbox");
+      await expect(mobile).toHaveAccessibleDescription(
+        /mobile number listed on your UAM certificate/,
+      );
+      await expect(page.locator("form")).toBeVisible();
+      await expect(page.locator("form :required")).toHaveCount(4);
+      for (const field of [
+        number,
+        page.getByLabel("Applicant name"),
+        state,
+        terms,
+      ]) {
+        await expect(field).toHaveJSProperty("required", true);
+      }
+      await number.fill("UDYAM-123");
+      expect(await number.evaluate((el) => el.matches(":invalid"))).toBe(true);
+      await number.fill("udyam-mh-01-1234567");
+      await expect(number).toHaveValue("UDYAM-MH-01-1234567");
+      await state.selectOption("Maharashtra");
+      if (width === 320) {
+        await mobile.clear();
+        await email.clear();
+      }
+      await page
+        .locator("main")
+        .screenshot({ path: "test-results/assisted-" + width + ".png" });
+      const review = page.getByRole("button", { name: "Review details" });
+      await review.click();
+      await expect(page.locator("dl")).toHaveCount(0);
+      await terms.check();
+      await review.click();
+      await expect(page.locator("dl")).toContainText("UDYAM-MH-01-1234567");
+      await expect(page.locator("dl")).toContainText("Maharashtra");
+      await expect(page.locator("dl dt")).toHaveCount(width === 320 ? 3 : 5);
+      await page.getByRole("button", { name: "Edit details" }).click();
+      await expect(number).toHaveValue("UDYAM-MH-01-1234567");
+      await expect(state).toHaveValue("Maharashtra");
+      await review.click();
+      await page.getByRole("button", { name: "Continue to payment" }).click();
+      await expect(
+        page.getByText("Assisted UAM · Test checkout"),
+      ).toBeVisible();
+      await expect(page.getByRole("radio")).toHaveCount(3);
+    },
+  );
+}
+
+test("A signed-in user can complete a test payment without submitting UAM data", async ({
+  page,
+}) => {
+  await signIn(page, "/uam-migration");
+  await expect(page.getByLabel("Applicant name")).toHaveValue("Demo Visitor");
+  await page.getByLabel("UAM number").fill("XX00A9999999");
+  await page.getByRole("combobox", { name: "State" }).selectOption("Bihar");
+  await page.getByLabel("No", { exact: true }).check();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Review details" }).click();
+  await expect(page.getByText("₹499", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Payment", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("radio", { name: /UPI/ }).check();
+  await page.getByText(/On the same device/).click();
+  const code = await page.locator("form details p").innerText();
+  await page.getByLabel("Demo code", { exact: true }).fill(code);
+  await page.getByRole("button", { name: "Pay ₹499 via UPI" }).click();
+  await expect(page.getByText("Demo payment successful")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Demo payment successful")).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByText("Download PDF")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "XX00A9999999",
+  );
+  await page.getByText("View payments").click();
+  await expect(page.getByText(/Demo reference/)).toHaveCount(1);
+  await expect(page.getByText(/UPI.*SUCCESS/)).toBeVisible();
 });

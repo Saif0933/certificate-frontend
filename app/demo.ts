@@ -1,7 +1,13 @@
+import { forms, isRegistrationPath } from "./registration-options";
+
 export const demo = process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
+export const demoLogin = {
+  email: "demo@example.com",
+  password: "DemoPass1234",
+};
 
 export const demoMethods = ["UPI", "Debit Card", "Credit Card"] as const;
-const demoFee = 49900;
+export const demoFee = 49900;
 export const services = ["Graduation", "Participation", "Experience"].map(
   (title, index) => ({
     id: title.toLowerCase(),
@@ -23,9 +29,21 @@ export const services = ["Graduation", "Participation", "Experience"].map(
 
 const sessionKey = "certifyone.demo.session";
 const accountKey = (email: string) => "certifyone.demo.account." + email;
-const sample = "demo@example.com";
+const previewKey = "certifyone.demo.preview";
+
+// Local test records also need IDs on phones accessing a LAN preview over HTTP.
+export function demoId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
 
 async function passwordKey(password: string, salt: string) {
+  if (!crypto.subtle)
+    throw Error(
+      "Open this site over HTTPS or localhost for personal accounts, or use the demo login.",
+    );
   const encode = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
@@ -83,42 +101,44 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
   }
   const signingIn = url === "/auth/login";
   const registering = url === "/auth/register";
-  if ((signingIn || registering) && !crypto.subtle)
-    throw Error(
-      "Open this demo over HTTPS or localhost to sign in or register.",
-    );
+  const session = sessionStorage.getItem(sessionKey);
   const email =
-    signingIn || registering
-      ? data.email.trim().toLowerCase()
-      : sessionStorage.getItem(sessionKey);
+    signingIn || registering ? data.email.trim().toLowerCase() : session;
   if (!email) {
     if (url === "/me" && !data) return null;
     throw Error("Please log in to your demo account.");
   }
-  const key = accountKey(email);
+  // The published credentials only open an isolated, tab-local sample profile.
+  const preview = signingIn
+    ? email === demoLogin.email && data.password === demoLogin.password
+    : !registering && session === previewKey;
+  const key = preview ? previewKey : accountKey(email);
+  const storage = preview ? sessionStorage : localStorage;
   let account = JSON.parse(
-    localStorage.getItem(key) || sessionStorage.getItem(key) || "null",
+    storage.getItem(key) || sessionStorage.getItem(key) || "null",
   );
   const save = () => {
-    localStorage.setItem(key, JSON.stringify(account));
-    sessionStorage.removeItem(key);
+    storage.setItem(key, JSON.stringify(account));
+    if (!preview) sessionStorage.removeItem(key);
   };
-  if (registering && (account || email === sample))
+  if (registering && email === demoLogin.email)
+    throw Error(
+      "This email is reserved for the demo. Use another email to register.",
+    );
+  if (registering && account)
     throw Error("This email is already registered. Please log in.");
-  if (registering || (signingIn && email === sample && !account)) {
-    const id = crypto.randomUUID();
+  if (registering || (signingIn && preview && !account)) {
+    const id = demoId();
     account = {
       user: {
         id,
         email,
         role: "USER",
-        name: registering ? data.name : "Demo User",
-        mobile: registering ? data.mobile : "9000000000",
+        name: preview ? "Demo User" : data.name.trim(),
+        mobile: preview ? "9000000000" : data.mobile,
+        preview,
       },
-      password: await passwordKey(
-        registering ? data.password : "DemoPass1234",
-        id,
-      ),
+      password: preview ? undefined : await passwordKey(data.password, id),
       applications: [],
       tickets: [],
       notifications: [
@@ -135,10 +155,12 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
   if (signingIn) {
     if (
       !account ||
-      account.password !== (await passwordKey(data.password, account.user.id))
+      (!preview &&
+        account.password !==
+          (await passwordKey(data.password, account.user.id)))
     )
-      throw Error("Incorrect demo email or password.");
-    sessionStorage.setItem(sessionKey, email);
+      throw Error("Incorrect email or password.");
+    sessionStorage.setItem(sessionKey, preview ? previewKey : email);
     return {};
   }
   if (!account) throw Error("Demo session expired.");
@@ -153,6 +175,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     return user;
   }
   if (url === "/auth/change") {
+    if (preview) throw Error("The demo password is fixed.");
     if (data.password !== data.confirm) throw Error("Passwords must match");
     if ((await passwordKey(data.current, user.id)) !== account.password)
       throw Error("Incorrect current password");
@@ -172,14 +195,14 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     const ticket = data.id
       ? tickets.find((t: any) => t.id === data.id)
       : {
-          id: crypto.randomUUID(),
+          id: demoId(),
           subject: data.subject,
           userId: user.id,
           supportMessages: [],
         };
     if (!data.id) tickets.unshift(ticket);
     ticket.supportMessages.push({
-      id: crypto.randomUUID(),
+      id: demoId(),
       userId: user.id,
       body: data.body,
       createdAt: now,
@@ -190,19 +213,38 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
   }
   if (url === "/applications") {
     if (!data) return applications;
-    const snapshot = services.find((s) => s.id === data.serviceId);
+    const path: string = data.registrationPath ?? "";
+    const registration = isRegistrationPath(path);
+    if (registration) {
+      if (!data.requestId) throw Error("Missing checkout reference.");
+      const pending = applications.find(
+        (item: any) =>
+          item.snapshot.registrationPath === path &&
+          (item.requestId === data.requestId ||
+            item.status === "PAYMENT_PENDING"),
+      );
+      if (pending) return pending;
+    }
+    const snapshot = registration
+      ? {
+          registrationPath: path,
+          name: forms[path].title + " · Test checkout",
+          fee: demoFee,
+          tax: 0,
+        }
+      : services.find((s) => s.id === data.serviceId);
     if (!snapshot) throw Error("Unknown demo service");
+    const status = registration ? "PAYMENT_PENDING" : "DRAFT";
     const draft = {
-      id: crypto.randomUUID(),
+      id: demoId(),
+      ...(registration && { requestId: data.requestId, submitted: now }),
       number: "DEMO-" + (applications.length + 1),
       user,
       snapshot,
-      status: "DRAFT",
+      status,
       issuedCertificates: [],
       applicationDocuments: [],
-      applicationStatusHistorys: [
-        { id: "draft", status: "DRAFT", createdAt: now },
-      ],
+      applicationStatusHistorys: [{ id: demoId(), status, createdAt: now }],
     };
     applications.unshift(draft);
     save();
@@ -222,19 +264,23 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       if (!demoMethods.includes(data.method))
         throw Error("Choose a payment method.");
       const payment = {
-        id: crypto.randomUUID(),
+        id: demoId(),
         provider: data.method,
         amount: application.snapshot.fee + application.snapshot.tax,
         status: "SUCCESS",
         createdAt: now,
       };
       application.paymentOrder = { status: "SUCCESS", payments: [payment] };
-      const service = services.find((s) => s.id === application.snapshot.id);
-      if (!service) throw Error("Sample certificate unavailable.");
-      application.issuedCertificates = [
-        { id: service.code, number: service.sampleNumber, createdAt: now },
-      ];
-      application.status = "CERTIFICATE_ISSUED";
+      if (application.snapshot.registrationPath) {
+        application.status = "TEST_PAYMENT_COMPLETE";
+      } else {
+        const service = services.find((s) => s.id === application.snapshot.id);
+        if (!service) throw Error("Sample certificate unavailable.");
+        application.issuedCertificates = [
+          { id: service.code, number: service.sampleNumber, createdAt: now },
+        ];
+        application.status = "CERTIFICATE_ISSUED";
+      }
     } else if (
       action === "status" &&
       data.status === "CANCELLED" &&
@@ -255,7 +301,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     }
     if (["submit", "status", "pay"].includes(action)) {
       application.applicationStatusHistorys.push({
-        id: crypto.randomUUID(),
+        id: demoId(),
         status: application.status,
         createdAt: now,
       });

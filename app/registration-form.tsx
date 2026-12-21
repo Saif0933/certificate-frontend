@@ -1,4 +1,10 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,6 +15,8 @@ import {
   FileCheck2,
   LockKeyhole,
   MapPin,
+  ContactRound,
+  ShieldCheck,
   PencilLine,
   UploadCloud,
   UserRound,
@@ -16,6 +24,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { demo, demoFee, demoId } from "./demo";
+import { money, post, run } from "./client";
+import {
+  forms,
+  portalUrl,
+  type RegistrationPath,
+} from "./registration-options";
 import districtList from "./districts.json";
 import styles from "./registration-form.module.css";
 
@@ -126,7 +141,7 @@ function Office() {
             name="Office address"
             autoComplete="street-address"
             pattern={".*\\S.*"}
-            placeholder="Building, street, locality and city"
+            placeholder="Building, street and city"
           />
         </label>
         <label>
@@ -339,10 +354,11 @@ function Migration() {
                 const value = e.target.value;
                 const words = Array.from(value.matchAll(/\S+/g));
                 setOverflow(words.length > limit);
-                // Keep existing text intact if the user inserts words in the middle.
+                // Preserve the separator after word 300 so typing cannot extend the last word by mistake.
                 if (
                   words.length > limit &&
-                  e.target.selectionStart !== value.length
+                  (e.target.selectionStart !== value.length ||
+                    (count === limit && value.startsWith(details)))
                 )
                   return;
                 const next =
@@ -394,22 +410,153 @@ function Agreement() {
           information and select documents you have permission to use.
         </p>
         <p>
-          CertifyOne does not save or transmit these entries or the file.
-          Opening the official portal does not transfer them. You must complete
-          registration separately on the government website.
+          The details and selected file stay on this page. Only the service name
+          and test payment record are saved in your browser during test
+          checkout. Opening the official portal does not transfer them. You must
+          complete registration separately on the government website.
         </p>
       </dialog>
     </div>
   );
 }
 
-export function RegistrationForm({ migration }: { migration: boolean }) {
-  const title = migration ? "UAM Migration" : "New Registration";
-  const portal =
-    "https://udyamregistration.gov.in/" +
-    (migration ? "UdyamRegistrationExist.aspx" : "UdyamRegistration.aspx");
+type Contact = { name: string; mobile: string; email: string };
+
+function ApplicantDetails({
+  assisted,
+  user,
+}: {
+  assisted: boolean;
+  user: Contact;
+}) {
+  const applicant = (
+    <label>
+      Applicant name
+      <Required />
+      <input
+        name="Applicant name"
+        defaultValue={user.name}
+        required
+        autoComplete="name"
+        pattern={".*\\S.*"}
+        placeholder="Enter full name"
+      />
+    </label>
+  );
+  const contact = (
+    <>
+      <label>
+        Mobile number
+        {!assisted && <Required />}
+        <input
+          name="Mobile number"
+          defaultValue={user.mobile.replace(/^(?:\+?91)?([6-9]\d{9})$/, "$1")}
+          type="tel"
+          aria-describedby={assisted ? "otp-note" : undefined}
+          required={!assisted}
+          autoComplete="tel-national"
+          inputMode="numeric"
+          maxLength={10}
+          pattern="[6-9][0-9]{9}"
+          title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9"
+          placeholder="10-digit mobile number"
+        />
+      </label>
+      <label>
+        Email ID
+        {!assisted && <Required />}
+        <input
+          name="Email ID"
+          defaultValue={user.email}
+          type="email"
+          required={!assisted}
+          autoComplete="email"
+          placeholder="name@example.com"
+        />
+      </label>
+    </>
+  );
+  if (!assisted)
+    return (
+      <Section title="Applicant details" icon={UserRound}>
+        <div className={styles.three}>
+          {applicant}
+          {contact}
+        </div>
+      </Section>
+    );
+
+  return (
+    <>
+      <Section title="Registration details" icon={FileBadge}>
+        <div className={styles.two}>
+          <label>
+            Udyam registration number
+            <Required />
+            <input
+              name="Udyam registration number"
+              required
+              autoCapitalize="characters"
+              spellCheck={false}
+              pattern="UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}"
+              placeholder="UDYAM-XX-00-0000000"
+              title="Use the format UDYAM-XX-00-0000000"
+              onChange={(e) => {
+                e.target.value = e.target.value.toUpperCase();
+              }}
+            />
+          </label>
+          {applicant}
+        </div>
+      </Section>
+      <Section title="Contact details" icon={ContactRound}>
+        <div className={styles.three}>
+          {contact}
+          <StateField />
+        </div>
+        <div id="otp-note" className={styles.otp}>
+          <ShieldCheck size={21} aria-hidden />
+          <p>
+            <b>OTP verification</b>The verification OTP will be sent to the
+            mobile number listed on your UAM certificate. This form does not
+            send an OTP.
+          </p>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+export function RegistrationForm({
+  path,
+  user,
+}: {
+  path: RegistrationPath;
+  user: Contact;
+}) {
+  // Dependent fields and local review require the browser event handlers.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const { title, description } = forms[path];
+  const portal = portalUrl(path);
+  const [busy, setBusy] = useState(false);
+  const request = useRef<string | null>(null);
   const [review, setReview] = useState<[string, string][] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+
+  async function checkout() {
+    if (!demo || busy || !review) return;
+    setBusy(true);
+    await run(async () => {
+      request.current ??= demoId();
+      const application = await post("/applications", {
+        registrationPath: path,
+        requestId: request.current,
+      });
+      location.assign("/dashboard/applications/" + application.id);
+    }, "");
+    setBusy(false);
+  }
 
   function preview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -437,62 +584,24 @@ export function RegistrationForm({ migration }: { migration: boolean }) {
               {title}
             </h1>
             <p>
-              {review
-                ? "Review your details before opening the official portal."
-                : migration
-                  ? "Prepare your Udyog Aadhaar details for migration to Udyam."
-                  : "Prepare your business details for Udyam registration."}
+              {review ? "Check your details before continuing." : description}
             </p>
           </div>
           <form hidden={!!review} method="post" onSubmit={preview}>
-            <Section title="Applicant details" icon={UserRound}>
-              <div className={styles.three}>
-                <label>
-                  Applicant name
-                  <Required />
-                  <input
-                    name="Applicant name"
-                    required
-                    autoComplete="name"
-                    pattern={".*\\S.*"}
-                    placeholder="Enter full name"
-                  />
-                </label>
-                <label>
-                  Mobile number
-                  <Required />
-                  <input
-                    name="Mobile number"
-                    type="tel"
-                    required
-                    autoComplete="tel-national"
-                    inputMode="numeric"
-                    maxLength={10}
-                    pattern="[6-9][0-9]{9}"
-                    title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9"
-                    placeholder="10-digit mobile number"
-                  />
-                </label>
-                <label>
-                  Email ID
-                  <Required />
-                  <input
-                    name="Email ID"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="name@example.com"
-                  />
-                </label>
+            <fieldset disabled={!ready} className="min-w-0">
+              <ApplicantDetails
+                user={user}
+                assisted={path === "/assisted-uam"}
+              />
+              {path === "/uam-migration" && <Migration />}
+              {path === "/new-registration" && <Business />}
+              <div className={styles.bottom}>
+                <Agreement />
+                <button type="submit">
+                  Review details <ArrowRight size={18} aria-hidden />
+                </button>
               </div>
-            </Section>
-            {migration ? <Migration /> : <Business />}
-            <div className={styles.bottom}>
-              <Agreement />
-              <button type="submit">
-                Review details <ArrowRight size={18} aria-hidden />
-              </button>
-            </div>
+            </fieldset>
           </form>
           {review && (
             <>
@@ -506,8 +615,21 @@ export function RegistrationForm({ migration }: { migration: boolean }) {
                   ))}
                 </dl>
               </Section>
+              {demo && (
+                <div className={styles.payment}>
+                  <div>
+                    <h3>Test checkout</h3>
+                    <p>
+                      No money will be charged. Udyam registration is free on
+                      the official portal.
+                    </p>
+                  </div>
+                  <strong>{money(demoFee)}</strong>
+                </div>
+              )}
               <div className={styles.bottom}>
                 <button
+                  disabled={busy}
                   className="outlineBtn"
                   onClick={() => {
                     setReview(null);
@@ -521,10 +643,16 @@ export function RegistrationForm({ migration }: { migration: boolean }) {
                   href={portal}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn"
+                  className={demo ? styles.freeLink : "btn"}
                 >
-                  Open official portal <ArrowUpRight aria-hidden />
+                  Open official portal <ArrowUpRight size={16} aria-hidden />
                 </a>
+                {demo && (
+                  <button type="button" disabled={busy} onClick={checkout}>
+                    {busy ? "Opening payment…" : "Continue to payment"}{" "}
+                    <ArrowRight size={18} aria-hidden />
+                  </button>
+                )}
               </div>
             </>
           )}

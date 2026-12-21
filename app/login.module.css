@@ -4,8 +4,8 @@
   place-items: center;
   padding: clamp(32px, 5vw, 80px) 4%;
   background:
-    radial-gradient(at 90% 90%, #dff8f8, transparent 48%),
-    linear-gradient(130deg, #e5eeff, #f8faff 60%);
+    radial-gradient(at 90% 90%, #fff3bd, transparent 48%),
+    linear-gradient(130deg, #f2e7ff, #fbf9ff 60%);
 }
 .card {
   width: min(100%, 1000px);
@@ -27,8 +27,8 @@
   padding: 32px;
   background:
     url("/login-certificate.svg") center 36% / 100% auto no-repeat,
-    radial-gradient(ellipse at 75% 20%, #2888ff, transparent 62%),
-    linear-gradient(150deg, #0646ee, #062493);
+    radial-gradient(ellipse at 75% 20%, #a266f0, transparent 62%),
+    linear-gradient(150deg, #7334dc, #361269);
 }
 .art p {
   margin-top: 280px;
@@ -41,7 +41,7 @@
   margin-top: 15px;
   max-width: 325px;
   line-height: 1.65;
-  color: #deebff;
+  color: #f2e8ff;
 }
 .content {
   padding: 54px clamp(32px, 5vw, 72px) 36px;
@@ -51,6 +51,68 @@
   color: var(--ink);
   margin-bottom: 8px;
   font-size: clamp(30px, 3vw, 38px);
+}
+.demoAccount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  background: #f7f4ff;
+  border: 1px solid #e7dffa;
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.demoAccount span {
+  display: block;
+}
+.demoAccount span:last-child {
+  font-family: ui-monospace, monospace;
+}
+.demoAccount button {
+  background: white;
+  border-color: #d3bff7;
+  color: var(--purple);
+  min-height: 40px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.content .demoAccount + form {
+  margin-top: 20px;
+  gap: 16px;
+}
+@media (max-width: 410px) {
+  .demoAccount button {
+    width: 100%;
+  }
+}
+@media (max-height: 650px) {
+  .content:has(.demoAccount) > h1 + p {
+    display: none;
+  }
+  .content .demoAccount {
+    margin-top: 12px;
+    padding: 8px 10px;
+  }
+  .content .demoAccount + form {
+    margin-block: 12px;
+    gap: 10px;
+  }
+  .demoAccount + form .field {
+    margin-top: 4px;
+  }
+  .demoAccount + form .field input {
+    height: 46px;
+  }
+  .demoAccount + form .field > svg {
+    top: 13px;
+  }
+  .demoAccount + form .submit {
+    min-height: 45px;
+  }
 }
 .content form {
   display: grid;
@@ -62,7 +124,7 @@
   color: #182949;
 }
 .content a {
-  color: #043bdb;
+  color: var(--purple);
   font-weight: 620;
 }
 .content a:hover {
@@ -92,7 +154,7 @@
   height: 51px;
   padding-left: 46px;
   border-radius: 10px;
-  border-color: #ccd6e6;
+  border-color: #ddd2eb;
   color: var(--ink);
   font-size: 16px;
 }
@@ -104,8 +166,8 @@
   font-size: 14px;
 }
 .field input:focus {
-  outline: 3px solid #e0ebff;
-  border-color: var(--blue);
+  outline: 3px solid #ede2ff;
+  border-color: var(--purple);
 }
 .field button {
   position: absolute;
@@ -116,14 +178,14 @@
   color: inherit;
 }
 .field button:hover {
-  color: var(--blue);
+  color: var(--purple);
 }
 .submit {
   margin-top: 4px;
   min-height: 51px;
   border-radius: 10px;
   font-size: 16px;
-  box-shadow: 0 6px 14px #003cec26;
+  box-shadow: 0 6px 14px #5129a526;
 }
 .signup,
 .legal {
@@ -152,7 +214,7 @@
   overscroll-behavior: contain;
 }
 .welcome::backdrop {
-  background: #06163499;
+  background: #1d0c3db3;
   backdrop-filter: blur(5px);
 }
 body:has(.welcome[open]) {
@@ -161,6 +223,22 @@ body:has(.welcome[open]) {
 .welcome .card {
   position: relative;
   grid-template-columns: 41% 59%;
+}
+.close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #f6f1ff;
+  color: var(--purple);
+  border: 1px solid var(--line);
+}
+.close:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
 }
 .welcome .art {
   background-position:
@@ -182,37 +260,40 @@ body:has(.welcome[open]) {
 }
 .welcome .content h1 {
   font-size: 32px;
+  padding-right: 32px;
 }
 .eyebrow {
   font-weight: 740;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--blue);
+  color: var(--purple);
   font-size: 11px;
   margin-bottom: 8px;
 }
-.welcome .close {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  z-index: 1;
-  background: #f1f5fb;
-  color: var(--ink);
-  border-radius: 50%;
-  width: 38px;
-  padding: 0;
-  border: 0;
-}
+
 .content .link {
   display: inline;
-  color: var(--blue);
+  color: var(--purple);
   background: none;
   border: none;
   min-height: 0;
   padding: 0;
 }
+.signup .link {
+  margin-left: 5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welcome .submit,
+.registration button {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 5px 14px #ffcb3033;
+}
 .registration form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: 15px 12px;
   margin: 22px 0 18px;
   font-size: 13px;
@@ -224,13 +305,13 @@ body:has(.welcome[open]) {
 .registration input:not([type="checkbox"]) {
   margin-top: 5px;
   border-radius: 9px;
-  border-color: #ccd6e6;
+  border-color: #ddd2eb;
   font-size: 16px;
   color: var(--ink);
 }
 .registration input:focus {
-  outline: 3px solid #e0ebff;
-  border-color: var(--blue);
+  outline: 3px solid #ede2ff;
+  border-color: var(--purple);
 }
 .registration button {
   min-height: 46px;
@@ -271,7 +352,7 @@ body:has(.welcome[open]) {
   }
   .content {
     padding: 36px clamp(18px, 6vw, 40px) 24px;
-    border-top: 5px solid var(--blue);
+    border-top: 5px solid var(--purple);
   }
   .content form {
     margin-top: 26px;

@@ -1,10 +1,8 @@
 .screen {
-  --blue: #114fdd;
-  --ink: #0c2144;
   --pad: clamp(24px, 3.2vw, 42px);
   padding: 26px 0 60px;
   color: var(--ink);
-  background: linear-gradient(170deg, #edf4ff, #f8faff 58%, #edf5ff);
+  background: linear-gradient(170deg, #f3ecff, #fbf9ff 58%, #fff7df);
 }
 .container {
   margin: auto;
@@ -23,28 +21,28 @@
   gap: 9px;
 }
 .back {
-  color: #3a5379;
+  color: #4d396b;
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 18px;
   width: fit-content;
 }
 .back:hover {
-  color: var(--blue);
+  color: var(--purple);
 }
 .card {
   background: white;
-  border: 1px solid #dfe7f5;
+  border: 1px solid var(--line);
   overflow: hidden;
   border-radius: 22px;
-  box-shadow: 0 12px 42px #1a3b7910;
+  box-shadow: 0 12px 42px #47167910;
 }
 .banner {
   color: white;
   background:
     url("/login-certificate.svg") right 16px top -24px / 240px auto no-repeat,
-    radial-gradient(circle at 85% 20%, #418bff, transparent 37%),
-    linear-gradient(110deg, #103792, #1353dc 75%);
+    radial-gradient(circle at 85% 20%, #9858ec, transparent 37%),
+    linear-gradient(110deg, #391470, #6327bc 75%);
   padding: 30px var(--pad);
   padding-right: 240px;
 }
@@ -55,14 +53,14 @@
 }
 .banner p {
   margin-top: 8px;
-  color: #eef5ff;
+  color: #f3edff;
   font-size: 16px;
 }
 .section,
 .bottom {
   margin-inline: var(--pad);
   padding-block: 26px;
-  border-bottom: 1px solid #e3eaf4;
+  border-bottom: 1px solid var(--line);
 }
 .card h2 {
   font-size: 20px;
@@ -77,8 +75,8 @@
   display: none;
 }
 .section h2 svg {
-  color: var(--blue);
-  background: #eaf1ff;
+  color: var(--purple);
+  background: #f1eaff;
   border-radius: 10px;
   width: 36px;
   height: 36px;
@@ -108,7 +106,7 @@
   min-width: 0;
   font-size: 14px;
   font-weight: 610;
-  color: #263b58;
+  color: #352649;
 }
 .required {
   color: #d63b50;
@@ -117,7 +115,7 @@
 .upload {
   display: block;
   margin-top: 7px;
-  border: 1px solid #ccd7e7;
+  border: 1px solid #d9d1e6;
   border-radius: 9px;
   width: 100%;
   min-height: 46px;
@@ -132,26 +130,26 @@
   text-overflow: ellipsis;
 }
 .section select:disabled {
-  background: #f5f7fb;
+  background: #f8f6fc;
   cursor: default;
 }
 .section select:required:invalid,
 .section select:disabled,
 .section input::placeholder,
 .section textarea::placeholder {
-  color: #74839b;
+  color: #766d86;
 }
 .section option {
   color: var(--ink);
 }
 .section :is(input:not([type="radio"], [type="file"]), textarea, select):focus,
 .section .upload:focus-within {
-  outline: 3px solid #e0ebff;
-  border-color: #3771ec;
+  outline: 3px solid #ede2ff;
+  border-color: var(--purple);
 }
 .section input[readonly] {
-  background: #eef5ff;
-  color: #1845bd;
+  background: #f3edff;
+  color: #5a219f;
   font-weight: 700;
 }
 .section textarea {
@@ -161,11 +159,11 @@
   display: flex;
   cursor: pointer;
   position: relative;
-  background: #f7faff;
-  border: 1px dashed #94aedd;
+  background: #faf7ff;
+  border: 1px dashed #b9a0df;
   gap: 16px;
   padding: 20px;
-  color: var(--blue);
+  color: var(--purple);
   font-weight: 630;
 }
 .upload svg,
@@ -174,7 +172,7 @@
 }
 .upload small {
   display: block;
-  color: #62738d;
+  color: #645972;
   font-size: 13px;
   font-weight: 450;
 }
@@ -186,7 +184,29 @@
   cursor: pointer;
 }
 .section .upload:hover {
-  border-color: var(--blue);
+  border-color: var(--purple);
+}
+.otp {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 15px 18px;
+  color: #524360;
+  background: #fff9e7;
+  border: 1px solid #ffdf88;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.otp svg {
+  flex: none;
+  color: var(--purple);
+}
+.otp b {
+  display: block;
+  margin-bottom: 2px;
+  color: #462372;
 }
 .changes {
   margin-top: 22px;
@@ -200,7 +220,7 @@
   display: flex;
   cursor: pointer;
   border-radius: 9px;
-  border: 1px solid #ccd7e7;
+  border: 1px solid #d9d1e6;
   min-width: 100px;
   padding: 11px 18px;
 }
@@ -212,9 +232,9 @@
   cursor: pointer;
 }
 .radios label:has(:checked) {
-  background: #edf4ff;
-  border-color: var(--blue);
-  color: var(--blue);
+  background: #f3ecff;
+  border-color: var(--purple);
+  color: var(--purple);
 }
 .details {
   margin-top: 20px;
@@ -229,7 +249,7 @@
 .details p {
   margin-top: 5px;
   font-size: 13px;
-  color: #566984;
+  color: var(--muted);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -248,6 +268,41 @@
   min-height: 48px;
   padding: 12px 22px;
 }
+.payment,
+.freeLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.payment {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: #f6f1ff;
+  margin: 24px var(--pad) 0;
+  border: 1px solid #e8dbff;
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.payment h3 {
+  font-size: 18px;
+}
+.payment p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 6px;
+}
+.payment strong {
+  font-size: 26px;
+  color: var(--purple);
+}
+.freeLink {
+  font-weight: 610;
+  color: var(--purple);
+  justify-content: center;
+}
+.freeLink:hover {
+  text-decoration: underline;
+}
 .agreement {
   display: flex;
   flex-wrap: wrap;
@@ -260,7 +315,7 @@
 }
 .agreement button {
   background: none;
-  color: var(--blue);
+  color: var(--purple);
   padding: 0;
   border: none;
   min-height: 0;
@@ -291,16 +346,16 @@
 }
 .note {
   padding: 17px var(--pad);
-  background: #f8faff;
+  background: #fbf9ff;
   font-size: 13px;
-  color: #536885;
+  color: var(--muted);
 }
 .note svg {
-  color: #008168;
+  color: var(--purple);
 }
 .section dt {
   font-size: 13px;
-  color: #526884;
+  color: var(--muted);
 }
 .section dd {
   white-space: pre-wrap;
@@ -340,17 +395,18 @@
   .banner {
     padding: 22px var(--pad);
     background-position:
-      right -10px top -5px,
+      right -8px top -5px,
       center,
       center;
     background-size:
-      106px auto,
+      96px auto,
       cover,
       cover;
   }
   .banner h1 {
     font-size: clamp(21px, 5.8vw, 28px);
-    padding-right: 52px;
+    padding-right: 62px;
+    min-height: 27px;
   }
   .banner p {
     font-size: 14px;

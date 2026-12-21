@@ -1,16 +1,14 @@
 import {
-  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
-  ArrowRightLeft,
   CirclePlay,
   Download,
   FileBadge,
   FilePenLine,
-  FilePlus2,
   FileText,
-  HandHelping,
   Headphones,
   KeyRound,
   ListChecks,
@@ -18,15 +16,19 @@ import {
   Menu,
   Printer,
   ShieldCheck,
-  Store,
   UserRound,
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { LatestUpdates } from "./support";
 import { logout } from "./client";
-import { demo } from "./demo";
-import { Welcome } from "./welcome";
+import {
+  NewDocument,
+  Migration,
+  Assistance,
+  Enterprise,
+} from "./service-icons";
 import styles from "./home.module.css";
 
 const portal = "https://udyamregistration.gov.in/";
@@ -38,26 +40,25 @@ const registration = [
   {
     title: "New Registration",
     description: "Register your business as an MSME for the first time.",
-    icon: FilePlus2,
+    icon: NewDocument,
     url: "/new-registration",
   },
   {
     title: "UAM Migration",
     description: "Switch from Udyog Aadhaar to Udyam.",
-    icon: ArrowRightLeft,
+    icon: Migration,
     url: "/uam-migration",
   },
   {
     title: "Assisted UAM",
-    description: "Find Assisted UAM Migration on the Udyam portal.",
-    icon: HandHelping,
-    // The portal lists a direct form that returns 404. Point to its current menu entry.
-    url: portal + "#:~:text=Assisted%20UAM%20Migration",
+    description: "Migrate a UAM originally filed with assistance.",
+    icon: Assistance,
+    url: "/assisted-uam",
   },
   {
     title: "UAP Registration",
     description: "Use Udyam Assist for an informal micro enterprise.",
-    icon: Store,
+    icon: Enterprise,
     url: "https://udyamassist.gov.in/",
   },
 ];
@@ -78,17 +79,61 @@ const quickServices = [
 function Brand() {
   return (
     <a className="brand" href="/">
-      <i aria-hidden />
-      CertifyOne
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden>
+        <path
+          d="M39 34a18 18 0 1 1 -3-23"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <path
+          d="m18 22 7 7 18-18"
+          stroke="#ffbf11"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>
+        Certify<b>One</b>
+      </span>
     </a>
   );
 }
 
-export function Header({ user, path }: any) {
+export function Header({ user, path, onLogin }: any) {
   const [open, setOpen] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    header.current
+      ?.querySelector<HTMLAnchorElement>("nav a")
+      ?.focus({ preventScroll: true });
+    const desktop = window.matchMedia("(min-width: 961px)");
+    const closeMenu = () => setOpen(false);
+    desktop.addEventListener("change", closeMenu);
+    function closeOutside(event: Event) {
+      if (!header.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      desktop.removeEventListener("change", closeMenu);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   return (
-    <header id="site-header">
+    <header id="site-header" ref={header}>
       <div className={styles.bar}>
         <Brand />
         <nav
@@ -102,41 +147,45 @@ export function Header({ user, path }: any) {
             "/#quick-services": "Quick Services",
             "/#how": "How It Works",
             "/#faq": "FAQs",
+            "/support": "Support",
           }).map(([url, title]) => (
             <a
               key={url}
-              aria-current={path === url ? "page" : undefined}
+              aria-current={
+                path === url
+                  ? "page"
+                  : url === "/support" && path === "/support/updates"
+                    ? "location"
+                    : undefined
+              }
+              className={url === "/support" ? styles.support : undefined}
               href={url}
               onClick={() => setOpen(false)}
             >
+              {url === "/support" && <Headphones size={18} aria-hidden />}
               {title}
             </a>
           ))}
-          <a className={styles.menuSupport} href={helpDesk}>
-            Support
-          </a>
         </nav>
         <div className={styles.account}>
-          <a className={styles.support} href={helpDesk}>
-            <Headphones size={19} aria-hidden />
-            Support
+          <a
+            className="btn"
+            href={user ? "/dashboard" : "/login"}
+            aria-label={user ? "Dashboard" : "Login"}
+            aria-haspopup={onLogin ? "dialog" : undefined}
+            onClick={
+              onLogin
+                ? (event) => {
+                    event.preventDefault();
+                    setOpen(false);
+                    onLogin();
+                  }
+                : undefined
+            }
+          >
+            <UserRound size={18} aria-hidden />
+            <span>{user ? "Dashboard" : "Login"}</span>
           </a>
-          {demo && !user && path === "/" ? (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                setShowLogin(true);
-              }}
-            >
-              <UserRound size={18} aria-hidden /> Login
-            </button>
-          ) : (
-            <a className="btn" href={user ? "/dashboard" : "/login"}>
-              <UserRound size={18} aria-hidden />
-              {user ? "Dashboard" : "Login"}
-            </a>
-          )}
           {user && (
             <button
               type="button"
@@ -150,6 +199,7 @@ export function Header({ user, path }: any) {
           )}
           <button
             type="button"
+            ref={menuButton}
             className={styles.burger}
             aria-label="Toggle menu"
             aria-controls="site-nav"
@@ -160,8 +210,83 @@ export function Header({ user, path }: any) {
           </button>
         </div>
       </div>
-      {showLogin && <Welcome onClose={() => setShowLogin(false)} />}
     </header>
+  );
+}
+
+type ServiceAccess = { requireLogin?: (service: string) => void };
+
+function serviceLink(url: string, requireLogin: ServiceAccess["requireLogin"]) {
+  if (!requireLogin) return { href: url };
+  return {
+    href: "/login",
+    "aria-haspopup": "dialog" as const,
+    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+      event.preventDefault();
+      requireLogin(url);
+    },
+  };
+}
+
+export function QuickServices({ requireLogin }: ServiceAccess) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+
+  useEffect(() => {
+    const row = strip.current!;
+    function update() {
+      const start = row.scrollLeft < 1;
+      const end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+      setEdges((old) =>
+        old.start === start && old.end === end ? old : { start, end },
+      );
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    row.addEventListener("scroll", update);
+    update();
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  function scroll(direction: number) {
+    const row = strip.current!;
+    row.scrollBy({ left: direction * row.clientWidth * 0.8 });
+  }
+
+  return (
+    <section
+      id="quick-services"
+      className={styles.ribbon}
+      aria-label="Quick Services"
+    >
+      <button
+        type="button"
+        aria-label="Previous quick services"
+        onClick={() => scroll(-1)}
+        disabled={edges.start}
+      >
+        <ChevronLeft size={19} />
+      </button>
+      <div className={styles.quick} ref={strip}>
+        {quickServices.map(({ title, icon: Icon, url }) => (
+          <a key={title} {...serviceLink(url, requireLogin)}>
+            <Icon aria-hidden size={19} />
+            {title}
+          </a>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-label="Next quick services"
+        onClick={() => scroll(1)}
+        disabled={edges.end}
+      >
+        <ChevronRight size={19} />
+      </button>
+    </section>
   );
 }
 
@@ -174,21 +299,29 @@ function Hero() {
           alt=""
           fill
           preload
-          sizes="(max-width: 680px) 100vw, 62vw"
+          sizes="(max-width: 680px) 100vw, 54vw"
         />
       </div>
       <div className={styles.intro}>
         <h1>
           Udyam Registration
           <br />
-          <span>Certificate</span>
+          <span>
+            Certificate
+            <svg viewBox="0 0 300 19" preserveAspectRatio="none" aria-hidden>
+              <path
+                d="M1 15Q115 -11 291 10L300 15Q135 3 4 19Z"
+                fill="currentColor"
+              />
+            </svg>
+          </span>
         </h1>
         <p>
           Register your MSME, migrate a UAM or manage your certificate online.
         </p>
         <div className={styles.actions}>
           <a href="#registration" className="btn">
-            Get Started <ArrowDown aria-hidden />
+            Get Started <ArrowRight aria-hidden />
           </a>
           <a href="#how" className="btn outlineBtn">
             <CirclePlay aria-hidden />
@@ -200,7 +333,7 @@ function Hero() {
   );
 }
 
-export function Services() {
+export function Services({ requireLogin }: ServiceAccess) {
   return (
     <div className={styles.services}>
       <section id="registration" aria-labelledby="registration-title">
@@ -213,26 +346,17 @@ export function Services() {
         </div>
         <div className={styles.choices}>
           {registration.map(({ title, description, icon: Icon, url }) => (
-            <a key={title} href={url} aria-label={title}>
+            <a
+              key={title}
+              {...serviceLink(url, requireLogin)}
+              aria-label={title}
+            >
               <div>
-                <span>
-                  <Icon aria-hidden />
-                </span>
-                <ArrowUpRight size={21} aria-hidden />
+                <Icon />
+                <ArrowUpRight size={19} aria-hidden />
               </div>
               <h3>{title}</h3>
               <p>{description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-      <section id="quick-services" aria-labelledby="quick-title">
-        <h2 id="quick-title">Quick Services</h2>
-        <div className={styles.quick}>
-          {quickServices.map(({ title, icon: Icon, url }) => (
-            <a key={title} href={url}>
-              <Icon aria-hidden />
-              {title}
             </a>
           ))}
         </div>
@@ -286,7 +410,7 @@ export function FAQ() {
       {[
         [
           "Is Udyam registration free?",
-          "Yes. Udyam registration is free. CertifyOne links to government websites where you complete the process. You do not need a CertifyOne account.",
+          "Yes. Sign in to use the forms on CertifyOne. You can complete Udyam registration for free on the government portal.",
         ],
         [
           "Which UAM migration option should I choose?",
@@ -310,12 +434,13 @@ export function FAQ() {
   );
 }
 
-export function Home() {
+export function Home({ requireLogin }: ServiceAccess) {
   return (
     <>
       <Hero />
-      <Services />
+      <Services requireLogin={requireLogin} />
       <How />
+      <LatestUpdates />
       <FAQ />
     </>
   );
@@ -341,6 +466,8 @@ export function Footer() {
       items: [
         ["How it works", "/#how"],
         ["FAQs", "/#faq"],
+        ["What’s New", "/support/updates"],
+        ["Support", "/support"],
         ["Contact us", "/contact"],
         ["My account", "/dashboard"],
       ],
