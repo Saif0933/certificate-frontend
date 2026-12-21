@@ -1,0 +1,409 @@
+.screen {
+  --blue: #114fdd;
+  --ink: #0c2144;
+  --pad: clamp(24px, 3.2vw, 42px);
+  padding: 26px 0 60px;
+  color: var(--ink);
+  background: linear-gradient(170deg, #edf4ff, #f8faff 58%, #edf5ff);
+}
+.container {
+  margin: auto;
+  width: min(92%, 1000px);
+}
+.back,
+.bottom,
+.agreement,
+.agreement label,
+.note,
+.radios,
+.radios label,
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.back {
+  color: #3a5379;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  width: fit-content;
+}
+.back:hover {
+  color: var(--blue);
+}
+.card {
+  background: white;
+  border: 1px solid #dfe7f5;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 12px 42px #1a3b7910;
+}
+.banner {
+  color: white;
+  background:
+    url("/login-certificate.svg") right 16px top -24px / 240px auto no-repeat,
+    radial-gradient(circle at 85% 20%, #418bff, transparent 37%),
+    linear-gradient(110deg, #103792, #1353dc 75%);
+  padding: 30px var(--pad);
+  padding-right: 240px;
+}
+.banner h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  outline: none;
+  font-weight: 730;
+}
+.banner p {
+  margin-top: 8px;
+  color: #eef5ff;
+  font-size: 16px;
+}
+.section,
+.bottom {
+  margin-inline: var(--pad);
+  padding-block: 26px;
+  border-bottom: 1px solid #e3eaf4;
+}
+.card h2 {
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  justify-content: flex-start;
+  text-align: left;
+  margin: 0 0 18px;
+}
+.card h2:before,
+.card h2:after {
+  display: none;
+}
+.section h2 svg {
+  color: var(--blue);
+  background: #eaf1ff;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  flex: none;
+}
+.three,
+.two,
+.counts {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.counts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.full {
+  grid-column: 1/-1;
+}
+.section label,
+.changes legend,
+.agreement {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 610;
+  color: #263b58;
+}
+.required {
+  color: #d63b50;
+}
+.section :is(input:not([type="radio"], [type="file"]), textarea, select),
+.upload {
+  display: block;
+  margin-top: 7px;
+  border: 1px solid #ccd7e7;
+  border-radius: 9px;
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 450;
+  color: var(--ink);
+  padding: 11px 13px;
+  line-height: 1.5;
+}
+.section select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.section select:disabled {
+  background: #f5f7fb;
+  cursor: default;
+}
+.section select:required:invalid,
+.section select:disabled,
+.section input::placeholder,
+.section textarea::placeholder {
+  color: #74839b;
+}
+.section option {
+  color: var(--ink);
+}
+.section :is(input:not([type="radio"], [type="file"]), textarea, select):focus,
+.section .upload:focus-within {
+  outline: 3px solid #e0ebff;
+  border-color: #3771ec;
+}
+.section input[readonly] {
+  background: #eef5ff;
+  color: #1845bd;
+  font-weight: 700;
+}
+.section textarea {
+  resize: vertical;
+}
+.section .upload {
+  display: flex;
+  cursor: pointer;
+  position: relative;
+  background: #f7faff;
+  border: 1px dashed #94aedd;
+  gap: 16px;
+  padding: 20px;
+  color: var(--blue);
+  font-weight: 630;
+}
+.upload svg,
+.note svg {
+  flex: none;
+}
+.upload small {
+  display: block;
+  color: #62738d;
+  font-size: 13px;
+  font-weight: 450;
+}
+.upload input {
+  inset: 0;
+  position: absolute;
+  opacity: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.section .upload:hover {
+  border-color: var(--blue);
+}
+.changes {
+  margin-top: 22px;
+  min-width: 0;
+}
+.radios {
+  gap: 12px;
+  margin-top: 12px;
+}
+.radios label {
+  display: flex;
+  cursor: pointer;
+  border-radius: 9px;
+  border: 1px solid #ccd7e7;
+  min-width: 100px;
+  padding: 11px 18px;
+}
+.radios input,
+.agreement input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  cursor: pointer;
+}
+.radios label:has(:checked) {
+  background: #edf4ff;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.details {
+  margin-top: 20px;
+}
+.details textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.5;
+}
+.details textarea:focus::placeholder {
+  opacity: 0;
+}
+.details p {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #566984;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.details p span {
+  margin-right: auto;
+  color: #a13614;
+}
+.bottom {
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.bottom > :is(button, a) {
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 12px 22px;
+}
+.agreement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-weight: 500;
+}
+.agreement label {
+  cursor: pointer;
+  font-weight: inherit;
+}
+.agreement button {
+  background: none;
+  color: var(--blue);
+  padding: 0;
+  border: none;
+  min-height: 0;
+  text-align: left;
+  font-weight: 620;
+}
+.agreement button:hover {
+  text-decoration: underline;
+}
+.agreement dialog {
+  margin: auto;
+  border: none;
+  width: min(92%, 480px);
+  padding: 28px;
+  color: var(--ink);
+  border-radius: 16px;
+  line-height: 1.65;
+}
+.agreement dialog button {
+  float: right;
+  padding: 3px;
+}
+.agreement dialog p + p {
+  margin-top: 14px;
+}
+.agreement dialog::backdrop {
+  background: #0c1f45aa;
+}
+.note {
+  padding: 17px var(--pad);
+  background: #f8faff;
+  font-size: 13px;
+  color: #536885;
+}
+.note svg {
+  color: #008168;
+}
+.section dt {
+  font-size: 13px;
+  color: #526884;
+}
+.section dd {
+  white-space: pre-wrap;
+  font-weight: 590;
+}
+@media (max-width: 800px) {
+  .three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .three > :last-child {
+    grid-column: 1/-1;
+  }
+  .banner {
+    background-size:
+      190px auto,
+      cover,
+      cover;
+    background-position:
+      right top -12px,
+      center,
+      center;
+    padding-right: 188px;
+  }
+}
+@media (max-width: 650px) {
+  .screen {
+    --pad: 18px;
+    padding: 17px 0 34px;
+  }
+  .back {
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .card {
+    border-radius: 16px;
+  }
+  .banner {
+    padding: 22px var(--pad);
+    background-position:
+      right -10px top -5px,
+      center,
+      center;
+    background-size:
+      106px auto,
+      cover,
+      cover;
+  }
+  .banner h1 {
+    font-size: clamp(21px, 5.8vw, 28px);
+    padding-right: 52px;
+  }
+  .banner p {
+    font-size: 14px;
+    margin-top: 12px;
+  }
+  .section,
+  .bottom {
+    padding-block: 20px;
+  }
+  .card h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    gap: 9px;
+  }
+  .section h2 svg {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+  }
+  .two,
+  .three,
+  .counts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .section :is(input:not([type="radio"], [type="file"]), textarea, select) {
+    font-size: 16px;
+  }
+  .bottom > :is(button, a) {
+    width: 100%;
+  }
+  .radios label {
+    flex: 1;
+    justify-content: center;
+  }
+  .note {
+    align-items: flex-start;
+  }
+  .note svg {
+    margin-top: 2px;
+  }
+  .agreement {
+    font-size: 13px;
+  }
+  .agreement > button {
+    margin-left: 26px;
+  }
+}
+@media (min-width: 400px) and (max-width: 650px) {
+  .agreement > button {
+    margin-left: 0;
+  }
+}

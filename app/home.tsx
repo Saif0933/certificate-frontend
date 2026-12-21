@@ -1,318 +1,348 @@
 import {
+  ArrowDown,
   ArrowRight,
-  ChevronDown,
-  Menu,
-  LogOut,
-  X,
-  FileBadge,
-  GraduationCap,
-  Users,
-  BriefcaseBusiness,
-  Laptop,
-  Phone,
-  CreditCard,
-  Download,
-  CirclePlay,
-  CircleCheck,
-  ShieldCheck,
-  Headphones,
   ArrowUp,
-  Mail,
+  ArrowUpRight,
+  ArrowRightLeft,
+  CirclePlay,
+  Download,
+  FileBadge,
+  FilePenLine,
+  FilePlus2,
+  FileText,
+  HandHelping,
+  Headphones,
+  KeyRound,
+  ListChecks,
+  LogOut,
+  Menu,
+  Printer,
+  ShieldCheck,
+  Store,
+  UserRound,
+  X,
 } from "lucide-react";
+import Image from "next/image";
 import { useState, useEffect } from "react";
-import { money, useData, Load, logout } from "./client";
+import { logout } from "./client";
 import { demo } from "./demo";
+import { Welcome } from "./welcome";
+import styles from "./home.module.css";
+
+const portal = "https://udyamregistration.gov.in/";
+const helpDesk = "https://champions.gov.in/";
+const login = portal + "Udyam_Login.aspx";
+const printUam = portal + "UA/PrintAcknowledgement_Pub.aspx";
+
+const registration = [
+  {
+    title: "New Registration",
+    description: "Register your business as an MSME for the first time.",
+    icon: FilePlus2,
+    url: "/new-registration",
+  },
+  {
+    title: "UAM Migration",
+    description: "Switch from Udyog Aadhaar to Udyam.",
+    icon: ArrowRightLeft,
+    url: "/uam-migration",
+  },
+  {
+    title: "Assisted UAM",
+    description: "Find Assisted UAM Migration on the Udyam portal.",
+    icon: HandHelping,
+    // The portal lists a direct form that returns 404. Point to its current menu entry.
+    url: portal + "#:~:text=Assisted%20UAM%20Migration",
+  },
+  {
+    title: "UAP Registration",
+    description: "Use Udyam Assist for an informal micro enterprise.",
+    icon: Store,
+    url: "https://udyamassist.gov.in/",
+  },
+];
+
+// The portal shares one sign-in for Udyam changes and one print form for both UAM documents.
+const quickServices = [
+  { title: "Print Certificate", icon: Printer, url: login },
+  { title: "Print UAM Certificate", icon: FileBadge, url: printUam },
+  { title: "Print UAM Application", icon: FileText, url: printUam },
+  {
+    title: "Forgot UAM Number",
+    icon: KeyRound,
+    url: portal + "ForgotRegNo.aspx",
+  },
+  { title: "Update/Cancel Registration", icon: FilePenLine, url: login },
+];
+
+function Brand() {
+  return (
+    <a className="brand" href="/">
+      <i aria-hidden />
+      CertifyOne
+    </a>
+  );
+}
+
 export function Header({ user, path }: any) {
-  const [open, set] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   return (
     <header id="site-header">
-      <div className={user ? "wrap bar signed-in" : "wrap bar"}>
-        <a className="brand" href="/">
-          <i />
-          CertifyOne
-        </a>
-        <nav className={open ? "open" : ""}>
+      <div className={styles.bar}>
+        <Brand />
+        <nav
+          id="site-nav"
+          aria-label="Main"
+          className={open ? styles.open : undefined}
+        >
           {Object.entries({
             "/": "Home",
-            "/services": "Certificate Services",
-            "/how": "How It Works",
-            "/verify": "Verify Certificate",
-            "/support": "Support",
+            "/#registration": "Registration",
+            "/#quick-services": "Quick Services",
+            "/#how": "How It Works",
+            "/#faq": "FAQs",
           }).map(([url, title]) => (
-            <a key={url} className={path === url ? "active" : ""} href={url}>
+            <a
+              key={url}
+              aria-current={path === url ? "page" : undefined}
+              href={url}
+              onClick={() => setOpen(false)}
+            >
               {title}
-              {url === "/services" && <ChevronDown size={16} />}
             </a>
           ))}
-          <div className="actions">
-            <a className="btn outlineBtn" href={user ? "/dashboard" : "/login"}>
+          <a className={styles.menuSupport} href={helpDesk}>
+            Support
+          </a>
+        </nav>
+        <div className={styles.account}>
+          <a className={styles.support} href={helpDesk}>
+            <Headphones size={19} aria-hidden />
+            Support
+          </a>
+          {demo && !user && path === "/" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setShowLogin(true);
+              }}
+            >
+              <UserRound size={18} aria-hidden /> Login
+            </button>
+          ) : (
+            <a className="btn" href={user ? "/dashboard" : "/login"}>
+              <UserRound size={18} aria-hidden />
               {user ? "Dashboard" : "Login"}
             </a>
-            <a className="btn" href="/services">
-              Apply Now
-            </a>
-          </div>
-        </nav>
-        {user && (
-          <button type="button" className="outlineBtn logout" onClick={logout}>
-            <LogOut size={16} aria-hidden />
-            Logout
+          )}
+          {user && (
+            <button
+              type="button"
+              className="outlineBtn"
+              aria-label="Logout"
+              title="Logout"
+              onClick={logout}
+            >
+              <LogOut size={17} aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.burger}
+            aria-label="Toggle menu"
+            aria-controls="site-nav"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
           </button>
-        )}
-        <button
-          className="burger"
-          aria-label="Toggle menu"
-          aria-expanded={open}
-          onClick={() => set(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
+        </div>
       </div>
+      {showLogin && <Welcome onClose={() => setShowLogin(false)} />}
     </header>
   );
 }
-export function Hero() {
+
+function Hero() {
   return (
-    <section className="hero">
-      <div className="wrap">
-        <div className="intro">
-          <h1>
-            Your certificates.
-            <br />
-            Made <span>simpler.</span>
-          </h1>
-          <p>
-            {demo
-              ? "Try an application, explore demo payments and download a sample certificate."
-              : "Apply online, confirm with our team, pay securely and download your certificate."}
-          </p>
-          <div className="actions">
-            <a href="/services" className="btn">
-              Explore services <ArrowRight />
-            </a>
-            <a href="#how" className="btn outlineBtn">
-              <CirclePlay />
-              How it works
-            </a>
-          </div>
-        </div>
-        <div className="photo">
-          <div className="badge" aria-label="Example confirmation">
-            <FileBadge />
-            <div>
-              <CircleCheck />
-              <b>Certificate Confirmed</b>Your certificate is ready
-              <br /> to download.
-            </div>
-          </div>
+    <section className={styles.hero}>
+      <div className={styles.photo}>
+        <Image
+          src="/hero.png"
+          alt=""
+          fill
+          preload
+          sizes="(max-width: 680px) 100vw, 62vw"
+        />
+      </div>
+      <div className={styles.intro}>
+        <h1>
+          Udyam Registration
+          <br />
+          <span>Certificate</span>
+        </h1>
+        <p>
+          Register your MSME, migrate a UAM or manage your certificate online.
+        </p>
+        <div className={styles.actions}>
+          <a href="#registration" className="btn">
+            Get Started <ArrowDown aria-hidden />
+          </a>
+          <a href="#how" className="btn outlineBtn">
+            <CirclePlay aria-hidden />
+            How It Works
+          </a>
         </div>
       </div>
     </section>
   );
 }
-export function Services({ home = false }: { home?: boolean }) {
-  const q = useData("/services"),
-    [term, set] = useState(() =>
-      typeof window === "undefined"
-        ? ""
-        : new URLSearchParams(location.search).get("q") || "",
-    );
-  const list = (q.data || []).filter((s: any) =>
-    (s.name + " " + s.category.name).toLowerCase().includes(term.toLowerCase()),
-  );
+
+export function Services() {
   return (
-    <section className="wrap services">
-      <h2>Our Certificate Services</h2>
-      <p>
-        {demo
-          ? "Select a certificate to preview the PDF or try the application process."
-          : "Apply for a range of professional and educational certificates, handled by our team with quick and secure processing."}
-      </p>
-      {!home && (
-        <input
-          defaultValue={term}
-          type="search"
-          placeholder="Search certificate services"
-          aria-label="Search certificate services"
-          onChange={(e) => set(e.target.value)}
-        />
-      )}
-      <Load query={q}>
-        <div className="cards">
-          {list.slice(0, home ? 3 : undefined).map((s: any, i: number) => {
-            const Icon = [GraduationCap, Users, BriefcaseBusiness][i % 3];
-            return (
-              <article key={s.id} className={demo ? "gap-4" : undefined}>
-                {demo && (
-                  <a
-                    href={"/services/" + s.code}
-                    aria-label={"Preview " + s.name}
-                  >
-                    <img
-                      src={"/samples/" + s.code + ".png"}
-                      width="840"
-                      height="590"
-                      alt=""
-                      className="rounded-lg border border-slate-200 w-full"
-                    />
-                  </a>
-                )}
-                <div className="flex items-center gap-4">
-                  <div className="tile">
-                    {s.thumbnail ? <img src={s.thumbnail} alt="" /> : <Icon />}
-                  </div>
-                  <div>
-                    <h3>
-                      <a href={"/services/" + s.code}>{s.name}</a>
-                    </h3>
-                    <p>{s.description}</p>
-                  </div>
-                </div>
-                <div className="price">
-                  <div>
-                    Application Fee<strong>{money(s.fee + s.tax)}</strong>
-                  </div>
-                  <a className="btn" href={"/services/" + s.code}>
-                    Apply <ArrowRight />
-                  </a>
-                </div>
-              </article>
-            );
-          })}
+    <div className={styles.services}>
+      <section id="registration" aria-labelledby="registration-title">
+        <div className={styles.heading}>
+          <h2 id="registration-title">Registration Options</h2>
+          <a href={portal}>
+            <ShieldCheck size={18} aria-hidden />
+            Free on the official portal
+          </a>
         </div>
-        {!list.length && <p>No services available.</p>}
-        {home && list.length > 3 && <a href="/services">View all services →</a>}
-      </Load>
-    </section>
+        <div className={styles.choices}>
+          {registration.map(({ title, description, icon: Icon, url }) => (
+            <a key={title} href={url} aria-label={title}>
+              <div>
+                <span>
+                  <Icon aria-hidden />
+                </span>
+                <ArrowUpRight size={21} aria-hidden />
+              </div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section id="quick-services" aria-labelledby="quick-title">
+        <h2 id="quick-title">Quick Services</h2>
+        <div className={styles.quick}>
+          {quickServices.map(({ title, icon: Icon, url }) => (
+            <a key={title} href={url}>
+              <Icon aria-hidden />
+              {title}
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
+
 export function How() {
   return (
-    <section className="wrap how" id="how">
+    <section className={styles.how} id="how">
       <h2>How It Works</h2>
-      <div className="steps">
-        {[Laptop, Phone, CreditCard, Download].map((Icon, i) => (
-          <div key={i}>
-            <Icon />
-            <h3>
-              {
-                [
-                  "Apply",
-                  demo ? "Review details" : "Call verification",
-                  demo ? "Demo payment" : "Secure payment",
-                  "Download certificate",
-                ][i]
-              }
-            </h3>
-            <p>
-              {
-                [
-                  "Choose a service and submit your application.",
-                  demo
-                    ? "Check your fictional applicant details."
-                    : "Our team will call you to confirm your details.",
-                  demo
-                    ? "Try a test card or scan a demo QR code."
-                    : "Pay the application fee safely online.",
-                  demo
-                    ? "Download your sample PDF from My certificates."
-                    : "Get your verified certificate and download instantly.",
-                ][i]
-              }
-            </p>
-            {i < 3 && <ArrowRight />}
-          </div>
+      <ol>
+        {[
+          {
+            icon: ListChecks,
+            title: "Choose a service",
+            text: "Select the registration option that fits your business.",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Verify your details",
+            text: "Follow the identity checks on the official portal.",
+          },
+          {
+            icon: FilePenLine,
+            title: "Submit the form",
+            text: "Review your business details before you submit.",
+          },
+          {
+            icon: Download,
+            title: "Get your certificate",
+            text: "Once issued, use Print Certificate to save a copy.",
+          },
+        ].map(({ icon: Icon, title, text }) => (
+          <li key={title}>
+            <Icon aria-hidden />
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }
+
 export function FAQ() {
   return (
-    <section className="wrap narrow">
+    <section className="wrap narrow" id="faq">
       <h2>Frequently Asked Questions</h2>
       {[
         [
-          "When do I pay?",
-          demo
-            ? "After review, choose a demo payment method. No money is charged."
-            : "After the verification call, an administrator enables payment in your dashboard.",
+          "Is Udyam registration free?",
+          "Yes. Udyam registration is free. CertifyOne links to government websites where you complete the process. You do not need a CertifyOne account.",
         ],
         [
-          "Where can I find my certificate?",
-          demo
-            ? "Open My certificates in your dashboard to download a sample."
-            : "Open My certificates after approval and issuance.",
+          "Which UAM migration option should I choose?",
+          "Choose Assisted UAM if your Udyog Aadhaar Memorandum (UAM) was filed through assisted filing. If the assisted form is unavailable, use Get support below to contact the MSME help desk. For a self-filed UAM, choose UAM Migration.",
         ],
         [
-          "Can I save my progress?",
-          "Yes. Save a draft and return through My applications.",
+          "How can I print my certificate?",
+          "Under Quick Services, choose Print Certificate and sign in using your Udyam registration number. For an older Udyog Aadhaar certificate, choose Print UAM Certificate.",
         ],
-      ].map(([a, b]) => (
-        <details key={a}>
-          <summary>{a}</summary>
-          {b}
+        [
+          "What if I forgot my registration number?",
+          "Select Forgot UAM Number under Quick Services. Choose Udyam or UAM on the portal and follow the verification steps.",
+        ],
+      ].map(([question, answer]) => (
+        <details key={question}>
+          <summary>{question}</summary>
+          <p className="mt-3">{answer}</p>
         </details>
       ))}
     </section>
   );
 }
+
 export function Home() {
   return (
     <>
       <Hero />
-      <Services home />
+      <Services />
       <How />
-      <section className="wrap narrow center">
-        <h2>Everything in one place</h2>
-        <p>
-          Save drafts, track each review and download your certificates
-          privately.
-        </p>
-        <form action="/services" className="actions">
-          <input
-            name="q"
-            aria-label="Search services"
-            placeholder="Search certificate services"
-          />
-          <button>Search</button>
-        </form>
-        <a href="/verify" className="btn outlineBtn">
-          <ShieldCheck />
-          Verify a certificate
-        </a>
-      </section>
       <FAQ />
     </>
   );
 }
+
 export function Footer() {
-  const content = useData("/content");
   const links = [
     {
-      title: "Services",
-      items: [
-        ["Browse certificates", "/services"],
-        ["How it works", "/how"],
-        ["Verify a certificate", "/verify"],
-      ],
+      title: "Registration",
+      items: registration.map(({ title, url }) => [title, url]),
     },
     {
-      title: "My account",
+      title: "Certificate",
       items: [
-        ["Dashboard", "/dashboard"],
-        ["My applications", "/dashboard/applications"],
-        ["My certificates", "/dashboard/certificates"],
-        ["Payment history", "/dashboard/payments"],
+        ["Print certificate", login],
+        ["Print UAM documents", printUam],
+        ["Recover your number", portal + "ForgotRegNo.aspx"],
+        ["Update or cancel", login],
       ],
     },
     {
       title: "Help & support",
       items: [
-        ["About us", "/about"],
-        ["FAQs", "/faq"],
+        ["How it works", "/#how"],
+        ["FAQs", "/#faq"],
         ["Contact us", "/contact"],
-        ["Support tickets", "/dashboard/support"],
+        ["My account", "/dashboard"],
       ],
     },
   ];
@@ -324,37 +354,26 @@ export function Footer() {
             <Headphones aria-hidden size={26} />
           </div>
           <div>
-            <h3>Need help with your application?</h3>
-            <p>
-              Ask our team about documents, payments or certificate downloads.
-            </p>
+            <h3>Need help with Udyam registration?</h3>
+            <p>Contact the MSME help desk through the CHAMPIONS portal.</p>
           </div>
-          <a className="btn" href="/support">
+          <a className="btn" href={helpDesk}>
             Get support <ArrowRight aria-hidden />
           </a>
         </div>
         <div className="foot-links">
           <div className="foot-intro">
-            <a className="brand" href="/">
-              <i />
-              CertifyOne
-            </a>
+            <Brand />
             <p>
-              Apply for a certificate, track your progress and download it from
-              your dashboard.
+              CertifyOne is an independent guide. Registration is free on the
+              official Udyam portal.
             </p>
-            {content.data?.email && (
-              <a className="foot-email" href={"mailto:" + content.data.email}>
-                <Mail size={16} aria-hidden />
-                {content.data.email}
-              </a>
-            )}
           </div>
           {links.map(({ title, items }) => (
             <section key={title}>
               <h4>{title}</h4>
               {items.map(([name, href]) => (
-                <a key={href} href={href}>
+                <a key={name} href={href}>
                   {name}
                 </a>
               ))}

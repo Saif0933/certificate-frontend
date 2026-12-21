@@ -1,8 +1,9 @@
 import "@fontsource-variable/inter";
 import "./globals.css";
 export const metadata = {
-  title: "CertifyOne — Certificate Services",
-  description: "Apply, track and verify certificates online.",
+  title: "CertifyOne — Udyam Registration Certificate",
+  description:
+    "Find the official forms for MSME registration, UAM migration, certificate printing and updates.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

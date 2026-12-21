@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 import QRCode from "qrcode";
 
@@ -8,7 +8,7 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
       await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/login");
     test.skip(
-      !(await page.getByText(/Demo only\. Use fictional/).count()),
+      !(await page.getByText(/demo@example.com/).count()),
       "Requires static demo mode",
     );
     await page.locator("#login-email").fill("demo@example.com");

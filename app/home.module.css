@@ -1,0 +1,474 @@
+.bar,
+.intro,
+.services,
+.how ol {
+  width: min(90%, 1220px);
+  margin-inline: auto;
+  --blue: #124fe2;
+  --ink: #0a1e43;
+  color: var(--ink);
+}
+.bar,
+.bar nav,
+.account,
+.support,
+.actions,
+.heading,
+.heading a,
+.choices a div,
+.quick a {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  min-height: clamp(72px, 5.6vw, 82px);
+  justify-content: space-between;
+  font-weight: 570;
+  font-size: clamp(14px, 1.08vw, 16px);
+}
+.bar nav {
+  gap: clamp(18px, 2.45vw, 38px);
+}
+.bar nav a {
+  padding-block: 10px;
+  border-bottom: 2px solid transparent;
+}
+.bar nav a:hover,
+.bar [aria-current],
+.support:hover {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.bar nav [aria-current] {
+  border-color: currentColor;
+  font-weight: 680;
+}
+.account {
+  gap: 14px;
+}
+.account button,
+.account a {
+  border-radius: 9px;
+  min-height: 42px;
+  gap: 8px;
+}
+.account button[aria-label="Logout"] {
+  padding-inline: 10px;
+}
+.support {
+  margin-right: 10px;
+}
+.support svg {
+  color: var(--blue);
+}
+.menuSupport,
+.account .burger {
+  display: none;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: #f1f6ff;
+}
+.photo {
+  position: absolute;
+  inset: 0 0 0 max(39%, calc(50% - 155px));
+  mask-image: linear-gradient(90deg, transparent, black 40%);
+}
+.photo img {
+  object-fit: cover;
+  object-position: 64% top;
+}
+.intro {
+  position: relative;
+  padding-block: clamp(40px, 3.5vw, 60px);
+}
+.intro h1 {
+  font-size: clamp(35px, 4.15vw, 63px);
+  font-weight: 780;
+  letter-spacing: -0.044em;
+  line-height: 1.07;
+}
+.intro span {
+  color: var(--blue);
+}
+.intro p {
+  color: #415574;
+  max-width: min(44%, 450px);
+  font-size: clamp(16px, 1.35vw, 20px);
+  margin: 18px 0 26px;
+  line-height: 1.55;
+}
+.actions {
+  gap: 14px;
+}
+.actions a {
+  border-radius: 10px;
+  font-size: clamp(15px, 1.15vw, 17px);
+  padding: 0.9em 1.45em;
+  font-weight: 650;
+}
+.actions a:first-child {
+  box-shadow: 0 5px 12px #124fe226;
+}
+.actions a:last-child {
+  color: var(--ink);
+  border-color: #becde5;
+}
+.actions a:last-child svg {
+  color: var(--blue);
+}
+.services {
+  padding-bottom: clamp(34px, 3.3vw, 54px);
+}
+.services section {
+  padding-top: clamp(28px, 2.4vw, 40px);
+}
+.services h2 {
+  display: block;
+  text-align: left;
+  font-size: clamp(24px, 2vw, 30px);
+  font-weight: 740;
+  margin: 0;
+}
+.services h2::before,
+.services h2::after {
+  display: none;
+}
+.heading {
+  justify-content: space-between;
+  gap: 8px;
+}
+.heading a {
+  gap: 7px;
+  color: #08765a;
+  font-size: 14px;
+  font-weight: 570;
+}
+.heading a:hover {
+  text-decoration: underline;
+}
+.choices,
+.quick,
+.how ol {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 24px);
+}
+.choices a,
+.quick a {
+  --accent: #1559dc;
+  --tint: #e8f0ff;
+  background: white;
+  border: 1px solid #dbe4f1;
+  border-radius: 16px;
+  box-shadow:
+    0 4px 14px #1739690a,
+    0 1px 3px #17396904;
+}
+.choices a {
+  padding: clamp(18px, 1.55vw, 24px);
+}
+.choices a:nth-child(2) {
+  --accent: #00866e;
+  --tint: #dff9f2;
+}
+.choices a:nth-child(3) {
+  --accent: #7645da;
+  --tint: #f0eaff;
+}
+.choices a:nth-child(4) {
+  --accent: #d86410;
+  --tint: #fff0dc;
+}
+.choices a div {
+  justify-content: space-between;
+  color: #73849c;
+  align-items: flex-start;
+}
+.choices span {
+  background: var(--tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+}
+.choices span svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.9;
+}
+.choices h3,
+.how h3 {
+  margin: 16px 0 7px;
+  font-weight: 710;
+  letter-spacing: -0.027em;
+  font-size: clamp(18px, 1.45vw, 22px);
+}
+.choices p,
+.how p {
+  color: #52647d;
+  font-size: clamp(14px, 1.06vw, 16px);
+  line-height: 1.5;
+}
+.quick {
+  grid-template-columns: 0.87fr 1fr 1fr 1fr 1.12fr;
+  gap: 14px;
+}
+.quick a {
+  padding: 16px clamp(12px, 1.35vw, 22px);
+  gap: 14px;
+  font-size: clamp(14px, 1.12vw, 16px);
+  font-weight: 620;
+  line-height: 1.38;
+  background: #f5f8ff;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.quick svg {
+  flex: none;
+  color: var(--blue);
+  stroke-width: 1.8;
+}
+.choices a:is(:hover, :focus-visible),
+.quick a:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px #17396914;
+}
+.choices a:hover div,
+.quick a:hover {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choices a,
+  .quick a {
+    transition:
+      box-shadow 0.2s,
+      border-color 0.2s,
+      transform 0.2s;
+  }
+  .choices a:hover,
+  .quick a:hover {
+    transform: translateY(-3px);
+  }
+}
+.how {
+  text-align: center;
+  padding-block: 42px;
+  background: #f5f9ff;
+}
+.how ol {
+  margin-top: 28px;
+}
+.how svg {
+  margin: auto;
+  color: var(--blue);
+  width: 32px;
+  height: 32px;
+}
+.how p {
+  max-width: 30ch;
+  margin: auto;
+}
+@media (min-width: 1580px) {
+  .photo {
+    max-width: 990px;
+    mask-image: linear-gradient(90deg, transparent, black 33% 83%, transparent);
+  }
+}
+@media (max-width: 1120px) {
+  .bar nav {
+    gap: 16px;
+  }
+  .bar:has([aria-label="Logout"]) .support {
+    display: none;
+  }
+  .quick a {
+    gap: 9px;
+    padding: 14px 10px;
+  }
+}
+@media (max-width: 960px) {
+  .bar nav {
+    display: none;
+  }
+  .bar .open {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    gap: 0;
+    padding: 14px 5%;
+    background: white;
+    box-shadow: 0 12px 15px #00204018;
+  }
+  .account .burger {
+    display: flex;
+    background: white;
+    color: var(--ink);
+    padding: 6px 0 6px 6px;
+    border: none;
+  }
+  .support {
+    display: none;
+  }
+  .bar .menuSupport {
+    display: block;
+  }
+  .choices,
+  .how ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quick {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .quick a {
+    grid-column: span 2;
+    justify-content: center;
+  }
+  .quick a:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .actions {
+    gap: 9px;
+  }
+  .actions a {
+    padding: 12px;
+  }
+  .photo {
+    mask-image: linear-gradient(90deg, transparent 12%, black 43%);
+  }
+  .intro p {
+    max-width: 46%;
+  }
+}
+@media (max-width: 680px) {
+  .bar {
+    min-height: 62px;
+  }
+  .account {
+    gap: 9px;
+  }
+  .account a,
+  .account button {
+    padding: 7px 12px;
+    min-height: 36px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .intro {
+    padding: 28px 0 0;
+  }
+  .intro h1 {
+    font-size: clamp(29px, 8.85vw, 46px);
+  }
+  .intro p {
+    max-width: 100%;
+    margin: 12px 0 17px;
+    font-size: 15px;
+  }
+  .photo {
+    position: relative;
+    height: clamp(152px, 46vw, 245px);
+    inset: auto;
+    mask-image: linear-gradient(transparent, black 9%);
+    margin-top: 10px;
+  }
+
+  .actions a {
+    font-size: 14px;
+    padding: 12px 8px;
+    gap: 6px;
+    flex: 1;
+  }
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .heading a {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .services h2 {
+    font-size: 22px;
+  }
+  .services section {
+    padding-top: 22px;
+  }
+  .choices,
+  .quick {
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .choices a {
+    padding: 14px;
+    border-radius: 13px;
+  }
+  .choices span {
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+  }
+  .choices span svg {
+    width: 22px;
+    height: 22px;
+  }
+  .choices h3 {
+    margin: 12px 0 5px;
+    font-size: clamp(15px, 4.2vw, 18px);
+  }
+  .choices p,
+  .how p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .quick {
+    display: flex;
+    flex-direction: column;
+  }
+  .quick a {
+    justify-content: flex-start;
+    padding: 14px 16px;
+    gap: 14px;
+  }
+  .quick svg {
+    width: 21px;
+    height: 21px;
+  }
+  .quick a:after {
+    content: "";
+    margin-left: auto;
+    border: solid #6380ab;
+    border-width: 2px 2px 0 0;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+  }
+}
+@media (max-width: 395px) {
+  .account a svg,
+  .account button:not(.burger):not([aria-label]) svg {
+    display: none;
+  }
+  .account {
+    gap: 5px;
+  }
+  .account a,
+  .account button {
+    padding-inline: 8px;
+  }
+  .choices a {
+    padding: 11px;
+  }
+  .choices h3 {
+    font-size: clamp(13px, 4.05vw, 16px);
+  }
+  .actions a {
+    font-size: 13px;
+  }
+}

@@ -2,11 +2,10 @@
 import { usePathname } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { client, useData } from "../client";
-import { demo } from "../demo";
 import { Header, Home, Services, FAQ, How, Footer, Notice } from "../home";
 import { Auth, Info, Service, Verify } from "../forms";
+import { RegistrationForm } from "../registration-form";
 import Dashboard from "../dashboard";
-import { Welcome } from "../welcome";
 function Portal() {
   const path = usePathname(),
     [, page, code, key] = path.split("/"),
@@ -14,17 +13,11 @@ function Portal() {
   return (
     <>
       <Header path={path} user={user.data} />
-      {demo && (
-        <p className="bg-amber-50 text-center text-sm py-2">
-          Demo only. Use fictional details. Data stays in this browser.
-        </p>
-      )}
       <main>
         {!page ? (
-          <>
-            <Home />
-            {demo && user.isSuccess && !user.data && <Welcome />}
-          </>
+          <Home />
+        ) : path === "/new-registration" || path === "/uam-migration" ? (
+          <RegistrationForm key={path} migration={path === "/uam-migration"} />
         ) : page === "services" ? (
           code ? (
             <Service code={code} user={user.data} />

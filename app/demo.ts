@@ -1,5 +1,4 @@
 export const demo = process.env.NEXT_PUBLIC_STATIC_DEMO !== "false";
-export const welcomeKey = "certifyone.demo.welcomeSeen";
 
 export const demoMethods = ["UPI", "Debit Card", "Credit Card"] as const;
 const demoFee = 49900;
@@ -131,10 +130,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       ],
     };
     save();
-    if (registering) {
-      localStorage.setItem(welcomeKey, "1");
-      return {};
-    }
+    if (registering) return {};
   }
   if (signingIn) {
     if (
@@ -143,7 +139,6 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     )
       throw Error("Incorrect demo email or password.");
     sessionStorage.setItem(sessionKey, email);
-    localStorage.setItem(welcomeKey, "1");
     return {};
   }
   if (!account) throw Error("Demo session expired.");

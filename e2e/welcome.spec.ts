@@ -2,14 +2,18 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  test.skip(
-    !(await page.getByText(/Demo only\. Use fictional/).count()),
-    "Requires static demo mode",
-  );
+  const login = page
+    .getByRole("banner")
+    .getByRole("button", { name: "Login", exact: true });
+  test.skip(!(await login.count()), "Requires static demo mode");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await login.click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("The welcome prompt stays dismissed across visits", async ({ page }) => {
+test("Account dialog opens on demand and stays dismissed on reload", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 700 });
   const dialog = page.getByRole("dialog");
   expect(
@@ -18,7 +22,7 @@ test("The welcome prompt stays dismissed across visits", async ({ page }) => {
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(page.locator("article").first()).toBeVisible();
+  await expect(page.locator("#registration")).toBeVisible();
   await expect(dialog).toBeHidden();
 });
 
@@ -27,6 +31,7 @@ test("Create an account, sign in and check a sample certificate", async ({
   context,
 }) => {
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Create account" }).click();
   const email = "sample@example.test";
   const password = "ExampleOnly1234";
   await dialog.getByLabel("Full name").fill("Demo Visitor");

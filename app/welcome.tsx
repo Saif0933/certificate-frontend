@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Auth } from "./forms";
-import { welcomeKey } from "./demo";
 import styles from "./login.module.css";
 
-export function Welcome() {
+export function Welcome({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [page, setPage] = useState<"register" | "login">("register");
+  const [page, setPage] = useState<"register" | "login">("login");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     const box = dialog.current!;
-    if (localStorage.getItem(welcomeKey) && !box.open) return;
     box.showModal();
-    localStorage.setItem(welcomeKey, "1");
     const report = (event: Event) => {
       if (box.open) setError((event as CustomEvent<string>).detail);
     };
@@ -33,6 +30,7 @@ export function Welcome() {
   return (
     <dialog
       ref={dialog}
+      onClose={onClose}
       className={styles.welcome}
       aria-label={page === "register" ? "Create account" : "Login"}
       onClick={(event) => {
@@ -50,12 +48,13 @@ export function Welcome() {
         </button>
         <div className={styles.art}>
           <p>
-            Your certificates,
+            Your CertifyOne
             <br />
-            all in one place.
+            account
           </p>
           <span>
-            Explore sample PDFs, try a payment and track your application.
+            Udyam services open on government websites. You can use them without
+            a CertifyOne account.
           </span>
         </div>
         <div className={styles.pane}>
@@ -64,8 +63,8 @@ export function Welcome() {
               <div className={styles.eyebrow}>CertifyOne demo</div>
               <h1>Create account</h1>
               <p>
-                Use fictional details and a test password. Your account stays in
-                this browser.
+                This test account stays in your browser. Use a unique test
+                password.
               </p>
               <div className={styles.registration}>
                 <Auth
