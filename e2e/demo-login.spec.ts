@@ -53,9 +53,9 @@ test.describe("Narrow mobile preview", () => {
     const bar = page.getByRole("banner");
     const menu = bar.getByRole("button", { name: "Toggle menu" });
     const login = bar.getByRole("link", { name: "Login" });
-    const support = bar.getByRole("link", { name: "Support" });
+    const faq = bar.getByRole("link", { name: "FAQs" });
     await page.evaluate(() => document.fonts.ready);
-    await expect(support).toBeHidden();
+    await expect(faq).toBeHidden();
     await expect(login).toBeVisible();
     expect((await bar.boundingBox())!.height).toBeLessThan(72);
     expect((await login.boundingBox())!.height).toBeLessThan(48);
@@ -64,8 +64,8 @@ test.describe("Narrow mobile preview", () => {
         .width,
     ).toBeLessThan((await login.boundingBox())!.x);
     await menu.tap();
-    await expect(support).toBeVisible();
-    expect((await support.boundingBox())!.height).toBeLessThan(50);
+    await expect(faq).toBeVisible();
+    await expect(bar.locator('a[href="/support"]')).toHaveCount(0);
     await menu.tap();
     await login.tap();
     await dialog.getByRole("button", { name: "Fill demo details" }).tap();

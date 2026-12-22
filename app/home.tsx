@@ -88,16 +88,24 @@ function Brand() {
 
 export function Header({ user, path, onLogin }: any) {
   const [open, setOpen] = useState(false);
+  const [desktop, setDesktop] = useState(true);
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 960px)");
+    function syncMenu() {
+      setDesktop(!mobile.matches);
+      setOpen(false);
+    }
+    syncMenu();
+    mobile.addEventListener("change", syncMenu);
+    return () => mobile.removeEventListener("change", syncMenu);
+  }, []);
   useEffect(() => {
     if (!open) return;
     header.current
       ?.querySelector<HTMLAnchorElement>("nav a")
       ?.focus({ preventScroll: true });
-    const desktop = window.matchMedia("(min-width: 961px)");
-    const closeMenu = () => setOpen(false);
-    desktop.addEventListener("change", closeMenu);
     function closeOutside(event: Event) {
       if (!header.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -111,7 +119,6 @@ export function Header({ user, path, onLogin }: any) {
     document.addEventListener("focusin", closeOutside);
     document.addEventListener("keydown", escape);
     return () => {
-      desktop.removeEventListener("change", closeMenu);
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("focusin", closeOutside);
       document.removeEventListener("keydown", escape);
@@ -132,25 +139,32 @@ export function Header({ user, path, onLogin }: any) {
             "/#quick-services": "Quick Services",
             "/#how": "How It Works",
             "/#faq": "FAQs",
-            "/support": "Support",
           }).map(([url, title]) => (
             <a
               key={url}
-              aria-current={
-                path === url
-                  ? "page"
-                  : url === "/support" && path === "/support/updates"
-                    ? "location"
-                    : undefined
-              }
-              className={url === "/support" ? styles.support : undefined}
+              aria-current={path === url ? "page" : undefined}
               href={url}
               onClick={() => setOpen(false)}
             >
-              {url === "/support" && <Headphones size={18} aria-hidden />}
               {title}
             </a>
           ))}
+          {desktop && (
+            <a
+              className={styles.support}
+              href="/support"
+              aria-current={
+                path === "/support"
+                  ? "page"
+                  : path === "/support/updates"
+                    ? "location"
+                    : undefined
+              }
+            >
+              <Headphones size={18} aria-hidden />
+              Support
+            </a>
+          )}
         </nav>
         <div className={styles.account}>
           <a

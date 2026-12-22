@@ -7,17 +7,22 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Account registration and sign-in share the same User.
 model User {
   id                      String                   @id @default(cuid())
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   name                    String
+  /// Trim and lowercase on registration and login.
   email                   String                   @unique
   mobile                  String
+  /// Argon2 hash only. Password confirmation is checked before writing.
   password                String
   active                  Boolean                  @default(true)
   verified                Boolean                  @default(false)
+  /// Acceptance of the account terms and privacy policy.
   consent                 DateTime                 @default(now())
+  lastLoginAt             DateTime?
   mfa                     String?
   userRoles               UserRole[]
   refreshSessions         RefreshSession[]
@@ -133,6 +138,12 @@ model CertificateTemplate {
   certificateServices CertificateService[]
 }
 
+enum RegistrationPath {
+  NEW_REGISTRATION @map("/new-registration")
+  UAM_MIGRATION    @map("/uam-migration")
+  ASSISTED_UAM     @map("/assisted-uam")
+}
+
 model CertificateService {
   id                      String                   @id @default(cuid())
   createdAt               DateTime                 @default(now())
@@ -142,6 +153,8 @@ model CertificateService {
   templateId              String
   template                CertificateTemplate      @relation(fields: [templateId], references: [id])
   code                    String                   @unique
+  /// One catalogue entry per Udyam form. Other certificate services leave this null.
+  registrationPath        RegistrationPath?        @unique
   name                    String
   description             String
   thumbnail               String
@@ -186,10 +199,16 @@ model CertificateApplication {
   serviceId                 String
   service                   CertificateService         @relation(fields: [serviceId], references: [id])
   number                    String                     @unique
-  status                    String
+  /// Reuse the same checkout request ID on retries by this account.
+  requestId                 String?
+  status                    String                     @default("DRAFT")
+  /// Service and pricing at the time of application, including fee and tax in paise.
   snapshot                  Json
   submitted                 DateTime?
   assigneeId                String?
+  newRegistration           NewRegistration?
+  uamMigration              UamMigration?
+  assistedUam               AssistedUam?
   applicationFieldResponses ApplicationFieldResponse[]
   applicationDocuments      ApplicationDocument[]
   applicationStatusHistorys ApplicationStatusHistory[]
@@ -198,10 +217,109 @@ model CertificateApplication {
   paymentOrder              PaymentOrder?
   issuedCertificates        IssuedCertificate[]
 
-  @@index([userId])
+  @@unique([userId, requestId])
+  @@index([userId, serviceId, status])
   @@index([serviceId])
   @@index([status, createdAt])
   @@index([assigneeId])
+}
+
+enum SocialCategory {
+  GENERAL @map("General")
+  OBC
+  SC
+  ST
+}
+
+enum OrganisationType {
+  PROPRIETORSHIP                @map("Proprietorship")
+  HINDU_UNDIVIDED_FAMILY        @map("Hindu Undivided Family")
+  PARTNERSHIP                   @map("Partnership")
+  COOPERATIVE_SOCIETY           @map("Co-operative Society")
+  PRIVATE_LIMITED_COMPANY       @map("Private Limited Company")
+  PUBLIC_LIMITED_COMPANY        @map("Public Limited Company")
+  SELF_HELP_GROUP               @map("Self Help Group")
+  LIMITED_LIABILITY_PARTNERSHIP @map("Limited Liability Partnership")
+  SOCIETY                       @map("Society")
+  TRUST                         @map("Trust")
+  OTHERS                        @map("Others")
+}
+
+enum BusinessActivity {
+  MANUFACTURING @map("Manufacturing")
+  SERVICES      @map("Services")
+  TRADING       @map("Trading")
+}
+
+// On submission, write only the row matching service.registrationPath.
+// Keep the submitted contact details independent of subsequent profile edits.
+model NewRegistration {
+  applicationId   String                 @id
+  application     CertificateApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  termsAcceptedAt DateTime
+
+  applicantName String
+  mobile        String @db.VarChar(10)
+  email         String
+  officeAddress String
+  pincode       String @db.VarChar(6)
+  state         String
+  district      String
+
+  socialCategory    SocialCategory
+  organisationType  OrganisationType
+  businessName      String?
+  commencementDate  DateTime?         @db.Date
+  mainActivity      BusinessActivity?
+  additionalDetails String?
+
+  // Total is the sum of these three counts. Blank inputs count as zero.
+  maleEmployees   Int @default(0)
+  femaleEmployees Int @default(0)
+  otherEmployees  Int @default(0)
+
+  /// Required supporting file, including the scanned contents in PostgreSQL.
+  uploadName     String
+  uploadMimeType String
+  uploadData     Bytes  @db.ByteA
+}
+
+model UamMigration {
+  applicationId   String                 @id
+  application     CertificateApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  termsAcceptedAt DateTime
+
+  applicantName    String
+  mobile           String  @db.VarChar(10)
+  email            String
+  uamNumber        String
+  state            String
+  changesRequested Boolean
+  /// Require 1–300 words for Yes. Clear this field for No.
+  requestedUpdates String?
+
+  @@index([uamNumber])
+}
+
+model AssistedUam {
+  applicationId   String                 @id
+  application     CertificateApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  termsAcceptedAt DateTime
+
+  /// Uppercase format UDYAM-XX-00-0000000.
+  udyamRegistrationNumber String  @db.VarChar(19)
+  applicantName           String
+  state                   String
+  mobile                  String? @db.VarChar(10)
+  email                   String?
+
+  @@index([udyamRegistrationNumber])
 }
 
 model ApplicationFieldResponse {
@@ -277,32 +395,56 @@ model ApplicationFollowUp {
   @@index([next])
 }
 
+enum PaymentGateway {
+  RAZORPAY
+  DEMO
+}
+
+enum PaymentMethod {
+  UPI
+  DEBIT_CARD  @map("Debit Card")
+  CREDIT_CARD @map("Credit Card")
+}
+
+// One order per application. A failed attempt can be retried on the same order.
 model PaymentOrder {
   id            String                 @id @default(cuid())
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
   applicationId String                 @unique
   application   CertificateApplication @relation(fields: [applicationId], references: [id])
+  gateway       PaymentGateway         @default(RAZORPAY)
+  /// Gateway order ID or a unique demo order reference.
   provider      String                 @unique
+  /// Total due in paise, including tax.
   amount        Int
-  status        String
+  currency      String                 @default("INR") @db.VarChar(3)
+  status        String                 @default("PENDING")
   payments      Payment[]
-
-  @@index([applicationId])
 }
 
 model Payment {
-  id        String       @id @default(cuid())
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-  orderId   String
-  order     PaymentOrder @relation(fields: [orderId], references: [id])
-  provider  String       @unique
-  amount    Int
-  status    String
-  refund    Refund?
+  id             String         @id @default(cuid())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  orderId        String
+  order          PaymentOrder   @relation(fields: [orderId], references: [id])
+  /// Unique transaction reference, separate from the selected method.
+  provider       String         @unique
+  /// Amount in the order currency's minor units.
+  amount         Int
+  status         String         @default("PENDING")
+  /// May be unknown until the gateway reports the payment details.
+  method         PaymentMethod?
+  paidAt         DateTime?
+  failureCode    String?
+  /// Display metadata only. Never persist full card numbers, CVVs, PINs or OTPs.
+  cardholderName String?        @db.VarChar(60)
+  cardLast4      String?        @db.VarChar(4)
+  bankReference  String?
+  refund         Refund?
 
-  @@index([orderId])
+  @@index([orderId, createdAt])
 }
 
 model PaymentWebhookEvent {

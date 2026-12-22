@@ -429,9 +429,6 @@
     background: var(--purple);
     color: white;
   }
-  .bar .support svg {
-    display: none;
-  }
   .choices,
   .how ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
