@@ -238,7 +238,7 @@ async function pay(base: string) {
     order_id: order.provider,
     amount: order.amount,
     currency: "INR",
-    name: "CertifyOne",
+    name: "Udyamseva",
     handler: (data: any) =>
       run(
         () => post("/payments/verify", data),

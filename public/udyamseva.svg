@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="128 26 1256 1018" fill="none">
+  <title>Udyamseva</title>
+  <defs>
+    <linearGradient id="blue" x1=".1" y1=".8" x2=".84" y2="-.04">
+      <stop stop-color="#00054c"/>
+      <stop offset=".34" stop-color="#011787"/>
+      <stop offset=".7" stop-color="#004ddc"/>
+      <stop offset="1" stop-color="#008fff"/>
+    </linearGradient>
+    <linearGradient id="bars" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#008dff"/>
+      <stop offset=".45" stop-color="#0035c7"/>
+      <stop offset="1" stop-color="#000664"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".15" y1=".35" x2=".65" y2="1">
+      <stop stop-color="#ff9400"/>
+      <stop offset=".45" stop-color="#ffe700"/>
+      <stop offset=".72" stop-color="#fff000"/>
+      <stop offset=".74" stop-color="#ffbc00"/>
+      <stop offset="1" stop-color="#ff6900"/>
+    </linearGradient>
+    <linearGradient id="tip" x1=".3" y1=".85" x2=".7" y2="0">
+      <stop stop-color="#ffef00"/>
+      <stop offset=".52" stop-color="#ffbc00"/>
+      <stop offset="1" stop-color="#fff000"/>
+    </linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="726" y1="627" x2="753" y2="716" spreadMethod="reflect">
+      <stop stop-color="#000552"/>
+      <stop offset=".43" stop-color="#0023a4"/>
+      <stop offset=".78" stop-color="#006aff"/>
+      <stop offset="1" stop-color="#00dfff"/>
+    </linearGradient>
+  </defs>
+  <!-- U and rising bars -->
+  <g stroke="#00095c" stroke-width="7" stroke-linejoin="round">
+    <path fill="url(#blue)" d="M140 160H421V583Q421 668 489 705Q257 801 274 909Q140 778 140 558Z"/>
+    <path fill="url(#blue)" d="M790 160H1066L963 247H1065V322Q955 496 790 572Z"/>
+    <path fill="url(#bars)" d="M460 512L560 480V669L495 694Q472 683 460 657ZM575 445L670 411V630L575 664ZM685 366L776 333V581L685 624Z"/>
+  </g>
+  <path fill="#038cff" opacity=".35" d="M460 512L560 480L460 650ZM575 445L670 411L575 598ZM685 366L776 333L685 532Z"/>
+  <path stroke="#00c9ff" stroke-width="5" d="M144 163H416M795 163H1055M463 514L557 482M578 447L667 413M688 368L773 335"/>
+  <!-- Curved base -->
+  <path fill="url(#blue)" d="M305 958Q254 856 479 788Q544 867 664 839L580 978L383 991Z"/>
+  <path fill="url(#gold)" d="M307 958Q501 986 664 839Q781 792 797 681L1081 553C1094 936 630 1153 307 958Z"/>
+  <path fill="#ff7100" d="M307 958C660 1020 1018 856 1075 638C1006 1022 568 1118 307 958Z"/>
+  <path fill="#ffb600" d="M307 958C559 1005 881 917 1020 744C902 923 561 1018 307 958Z"/>
+  <!-- Blue sweep and gold arrow -->
+  <path fill="url(#ribbon)" stroke="#001475" stroke-width="5" d="M308 960C191 868 374 750 602 681C933 582 1080 535 1263 309C1092 720 747 660 465 789Q258 871 308 960Z"/>
+  <path fill="#ff8500" stroke="#e06b00" stroke-width="5" stroke-linejoin="round" d="M284 943C185 755 715 687 927 521Q1076 411 1134 216L1008 229L1297 36L1375 323L1278 259C973 709 695 603 386 793Q241 880 284 943Z"/>
+  <path fill="url(#tip)" stroke="#ffba00" stroke-width="4" stroke-linejoin="round" d="M278 931C215 757 668 693 892 530Q1070 399 1136 214L1008 229L1295 38L1371 316L1263 229C998 686 696 574 364 803Q249 879 278 931Z"/>
+  <path stroke="#fff569" stroke-width="6" d="M1021 223L1293 43L1363 295"/>
+</svg>

@@ -60,7 +60,7 @@ test.describe("Narrow mobile preview", () => {
     expect((await bar.boundingBox())!.height).toBeLessThan(72);
     expect((await login.boundingBox())!.height).toBeLessThan(48);
     expect(
-      (await bar.getByRole("link", { name: "CertifyOne" }).boundingBox())!
+      (await bar.getByRole("link", { name: "Udyamseva" }).boundingBox())!
         .width,
     ).toBeLessThan((await login.boundingBox())!.x);
     await menu.tap();

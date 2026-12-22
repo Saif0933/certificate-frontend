@@ -54,7 +54,7 @@ export function Welcome({
           <p>
             Welcome to
             <br />
-            CertifyOne
+            Udyamseva
           </p>
           <span>
             Sign in to fill out your forms, review your details and track
@@ -64,7 +64,7 @@ export function Welcome({
         <div className={styles.pane}>
           {page === "register" ? (
             <div className={styles.content}>
-              <div className={styles.eyebrow}>CertifyOne</div>
+              <div className={styles.eyebrow}>Udyamseva</div>
               <h1>Create account</h1>
               <p>
                 {demo

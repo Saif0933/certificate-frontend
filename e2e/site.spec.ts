@@ -73,9 +73,13 @@ for (const width of [320, 390, 768, 1280]) {
     await main.getByRole("link", { name: "Get Started" }).click();
     await expect(page.locator("#registration")).toBeInViewport();
     const footer = page.getByRole("contentinfo");
+    await expect(page).toHaveTitle(/^Udyamseva/);
+    await expect(
+      footer.getByRole("link", { name: "Udyamseva" }),
+    ).toHaveAttribute("href", "/");
     await expect(
       footer.getByRole("link", { name: "Get support" }),
-    ).toHaveAttribute("href", "https://champions.gov.in/");
+    ).toHaveAttribute("href", "/dashboard/support");
     await footer.getByLabel("Back to top").click();
     await expect(page.locator("#site-header")).toBeInViewport();
     if (width <= 960)

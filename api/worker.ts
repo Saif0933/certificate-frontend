@@ -21,7 +21,7 @@ const worker = new Worker(
     await transport.sendMail({
       from: config("MAIL_FROM"),
       to: u.email,
-      subject: "CertifyOne account update",
+      subject: "Udyamseva account update",
       text: message,
     });
     if (id)

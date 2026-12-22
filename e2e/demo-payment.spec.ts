@@ -40,7 +40,7 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
       const code = await page.locator("form details p").innerText();
       const expected = QRCode.create(
         [
-          "CertifyOne UPI demo",
+          "Udyamseva UPI demo",
           "DEMO-1",
           "INR 499.00",
           "Demo code " + code,

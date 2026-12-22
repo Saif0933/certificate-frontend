@@ -32,7 +32,6 @@ import {
 import styles from "./home.module.css";
 
 const portal = "https://udyamregistration.gov.in/";
-const helpDesk = "https://champions.gov.in/";
 const login = portal + "Udyam_Login.aspx";
 const printUam = portal + "UA/PrintAcknowledgement_Pub.aspx";
 
@@ -78,24 +77,10 @@ const quickServices = [
 
 function Brand() {
   return (
-    <a className="brand" href="/">
-      <svg viewBox="0 0 48 48" fill="none" aria-hidden>
-        <path
-          d="M39 34a18 18 0 1 1 -3-23"
-          stroke="currentColor"
-          strokeWidth="8"
-          strokeLinecap="round"
-        />
-        <path
-          d="m18 22 7 7 18-18"
-          stroke="#ffbf11"
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+    <a className="brand" href="/" aria-label="Udyamseva">
+      <Image src="/udyamseva.svg" alt="" width={54} height={44} />
       <span>
-        Certify<b>One</b>
+        Udyam<b>seva</b>
       </span>
     </a>
   );
@@ -410,11 +395,11 @@ export function FAQ() {
       {[
         [
           "Is Udyam registration free?",
-          "Yes. Sign in to use the forms on CertifyOne. You can complete Udyam registration for free on the government portal.",
+          "Yes. Sign in to use the forms on Udyamseva. You can complete Udyam registration for free on the government portal.",
         ],
         [
           "Which UAM migration option should I choose?",
-          "Choose Assisted UAM if your Udyog Aadhaar Memorandum (UAM) was filed through assisted filing. If the assisted form is unavailable, use Get support below to contact the MSME help desk. For a self-filed UAM, choose UAM Migration.",
+          "Choose Assisted UAM if someone helped you file your Udyog Aadhaar Memorandum (UAM). If you filed it yourself, choose UAM Migration. If you need help with either form, open a ticket from Support.",
         ],
         [
           "How can I print my certificate?",
@@ -482,9 +467,9 @@ export function Footer() {
           </div>
           <div>
             <h3>Need help with Udyam registration?</h3>
-            <p>Contact the MSME help desk through the CHAMPIONS portal.</p>
+            <p>Open a support ticket or check your existing requests.</p>
           </div>
-          <a className="btn" href={helpDesk}>
+          <a className="btn" href="/dashboard/support">
             Get support <ArrowRight aria-hidden />
           </a>
         </div>
@@ -492,7 +477,7 @@ export function Footer() {
           <div className="foot-intro">
             <Brand />
             <p>
-              CertifyOne is an independent guide. Registration is free on the
+              Udyamseva is an independent guide. Registration is free on the
               official Udyam portal.
             </p>
           </div>
@@ -508,7 +493,7 @@ export function Footer() {
           ))}
         </div>
         <div className="foot-bottom">
-          <span>© {new Date().getFullYear()} CertifyOne</span>
+          <span>© {new Date().getFullYear()} Udyamseva</span>
           <div>
             <a href="/privacy">Privacy policy</a>
             <a href="/terms">Terms of use</a>

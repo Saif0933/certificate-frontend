@@ -1,15 +1,12 @@
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronRight,
   FileCheck2,
   Headphones,
-  LifeBuoy,
   Printer,
   RefreshCw,
   UserRoundCheck,
 } from "lucide-react";
-import { Announcements } from "./announcements";
 import { demo } from "./demo";
 import styles from "./support.module.css";
 
@@ -101,10 +98,7 @@ export function Support({ all = false }: { all?: boolean }) {
         {all ? (
           <>
             <h1>What’s New</h1>
-            <Announcements />
-            <div className={styles.heading}>
-              <h2>CertifyOne updates</h2>
-            </div>
+            <p className={styles.subtitle}>Latest updates from Udyamseva</p>
             <UpdateCards all />
           </>
         ) : (
@@ -114,31 +108,20 @@ export function Support({ all = false }: { all?: boolean }) {
               Find answers about registration, migration and printing your
               certificate.
             </p>
-            <div className={styles.help}>
+            <section className={styles.help} aria-labelledby="support-title">
+              <Headphones size={30} aria-hidden />
               <div>
-                <Headphones size={26} aria-hidden />
-                <h2>CertifyOne support</h2>
+                <h2 id="support-title">Udyamseva support</h2>
                 <p>
                   {demo
                     ? "Try a support ticket in this browser. Test messages stay on this device."
                     : "Open a ticket or check replies to your earlier requests."}
                 </p>
-                <a className="btn" href="/dashboard/support">
-                  Support tickets <ArrowRight aria-hidden />
-                </a>
               </div>
-              <div>
-                <LifeBuoy size={26} aria-hidden />
-                <h2>Official MSME help desk</h2>
-                <p>
-                  For help with a government application, contact the CHAMPIONS
-                  help desk.
-                </p>
-                <a className="btn outlineBtn" href="https://champions.gov.in/">
-                  Visit CHAMPIONS <ArrowUpRight aria-hidden />
-                </a>
-              </div>
-            </div>
+              <a className="btn" href="/dashboard/support">
+                Support tickets <ArrowRight aria-hidden />
+              </a>
+            </section>
           </>
         )}
       </div>

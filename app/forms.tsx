@@ -263,7 +263,7 @@ export function Service({ code, user }: any) {
 }
 const copy: Record<string, string> = {
   about:
-    "CertifyOne helps applicants submit evidence, arrange verification by phone and access certificates issued by participating organizations. The issuing organization decides eligibility.",
+    "Udyamseva helps applicants submit evidence, arrange verification by phone and access certificates issued by participating organizations. The issuing organization decides eligibility.",
   privacy:
     "We use account and application details to contact you, verify eligibility, process transactions and deliver certificates. Assigned staff can review your evidence. Public verification shows certificate details without your name or documents. Contact support to request access, correction or deletion.",
   terms:

@@ -69,7 +69,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
   if (url === "/content")
     return {
       about:
-        "Try the full CertifyOne application flow with fictional details, simulated payments and sample certificates.",
+        "Try the full Udyamseva application flow with fictional details, simulated payments and sample certificates.",
       privacy:
         "Demo accounts, applications and tickets are saved in this browser. Use fictional details and a unique test password. Clear site data to remove your demo records.",
       terms:
@@ -89,7 +89,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
           status: "SAMPLE_MATCH",
           number,
           type: service.name,
-          issuer: "CertifyOne Demo",
+          issuer: "Udyamseva Demo",
           issued: "2026-01-15",
           code: service.code,
         }
@@ -145,7 +145,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
         {
           id: "welcome",
           createdAt: new Date().toISOString(),
-          message: "Welcome to the CertifyOne demo.",
+          message: "Welcome to the Udyamseva demo.",
         },
       ],
     };

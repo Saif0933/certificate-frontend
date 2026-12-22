@@ -8,7 +8,7 @@ import { ErrorRequestHandler } from "express";
 app.get("/api/openapi.json", (_q, r) =>
   r.json({
     openapi: "3.0.3",
-    info: { title: "CertifyOne", version: "1" },
+    info: { title: "Udyamseva", version: "1" },
     paths: endpoints,
   }),
 );

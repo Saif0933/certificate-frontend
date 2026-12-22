@@ -40,7 +40,7 @@ export function Login({
           ? "Enter your password to log in."
           : demo
             ? "Use your registered email or try the demo account."
-            : "Log in to your CertifyOne account."}
+            : "Log in to your Udyamseva account."}
       </p>
       {demo && !registeredEmail && !staffChallenge && (
         <div className={styles.demoAccount}>
@@ -124,7 +124,7 @@ export function Login({
         </button>
       </form>
       <p className={styles.signup}>
-        New to CertifyOne?{" "}
+        New to Udyamseva?{" "}
         {onRegister ? (
           <button type="button" className={styles.link} onClick={onRegister}>
             Create account
@@ -150,7 +150,7 @@ export function Login({
           </p>
           <span>
             Track applications, download certificates and verify documents with
-            CertifyOne.
+            Udyamseva.
           </span>
         </div>
         {content}

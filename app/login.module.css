@@ -262,6 +262,20 @@ body:has(.welcome[open]) {
   font-size: 32px;
   padding-right: 32px;
 }
+.welcome .content h1:first-child,
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome .content h1:first-child::before,
+.eyebrow::before {
+  content: "";
+  flex: none;
+  width: 36px;
+  height: 30px;
+  background: url("/udyamseva.svg") center / contain no-repeat;
+}
 .eyebrow {
   font-weight: 740;
   letter-spacing: 0.12em;

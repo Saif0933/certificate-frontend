@@ -89,7 +89,7 @@ function UpiCode({ reference, amount }: { reference: string; amount: number }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const message = [
-      "CertifyOne UPI demo",
+      "Udyamseva UPI demo",
       reference,
       "INR " + (amount / 100).toFixed(2),
       "Demo code " + code,

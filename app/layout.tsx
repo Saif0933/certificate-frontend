@@ -1,7 +1,9 @@
 import "@fontsource-variable/inter";
 import "./globals.css";
 export const metadata = {
-  title: "CertifyOne — Udyam Registration Certificate",
+  title: "Udyamseva — Udyam Registration Certificate",
+  applicationName: "Udyamseva",
+  icons: { icon: "/udyamseva.svg" },
   description:
     "Find the official forms for MSME registration, UAM migration, certificate printing and updates.",
 };

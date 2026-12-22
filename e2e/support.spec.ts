@@ -7,7 +7,8 @@ async function checkLayout(page: Page) {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
   const header = page.getByRole("banner");
-  const logo = header.getByRole("link", { name: "CertifyOne" });
+  const logo = header.getByRole("link", { name: "Udyamseva" });
+  await logo.locator("img").evaluate((img: HTMLImageElement) => img.decode());
   expect((await logo.boundingBox())!.height).toBeLessThan(48);
   expect(
     (await header.getByRole("link", { name: "Dashboard" }).boundingBox())!
@@ -36,13 +37,17 @@ for (const width of [320, 768, 1024, 1440]) {
     await menu.getByRole("link", { name: "Support" }).click();
     await expect(page).toHaveURL(/\/support$/);
     await expect(
-      main.getByRole("link", { name: "Visit CHAMPIONS" }),
-    ).toHaveAttribute("href", "https://champions.gov.in/");
+      main.getByRole("heading", { name: "Udyamseva support" }),
+    ).toBeVisible();
+    await expect(page.getByText(/MSME help desk/i)).toHaveCount(0);
+    await expect(page.locator('a[href*="champions.gov.in"]')).toHaveCount(0);
     await checkLayout(page);
     await all.click();
     await expect(
       main.getByRole("heading", { level: 1, name: "What’s New" }),
     ).toBeVisible();
+    await expect(main.getByText(/MSME announcements/i)).toHaveCount(0);
+    await expect(main.getByRole("table")).toHaveCount(0);
     const cards = main.getByRole("listitem");
     await expect(cards).toHaveCount(4);
     await checkLayout(page);
@@ -85,50 +90,5 @@ test("Login and Support stay on one line on guest screens", async ({
     await expect(support).toBeVisible();
     expect((await support.boundingBox())!.height).toBeLessThan(50);
     if (width <= 960) await toggle.click();
-  }
-});
-
-test("MSME announcement dates and actions stay inside their rows", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 472, height: 767 });
-  await signIn(page, "/support/updates");
-  const table = page.getByRole("table", { name: "MSME announcements" });
-  const links = table.getByRole("link");
-  await expect(links).toHaveCount(6);
-  await expect(links.first()).toHaveAttribute(
-    "href",
-    /pib\.gov\.in\/PressReleasePage\.aspx\?PRID=2140133/,
-  );
-  await expect(links.nth(1)).toHaveAttribute("href", /6140702\.pdf$/);
-  const more = page.getByRole("button", { name: "Show more" });
-  for (let i = 0; i < 4; i++) await more.click();
-  await expect(more).toBeHidden();
-  await expect(links).toHaveCount(38);
-  for (const width of [295, 320, 443, 472, 760, 761, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 767 });
-    await checkLayout(page);
-    const fits = await table.locator("tbody tr").evaluateAll((rows) =>
-      rows.every((row) => {
-        const [number, title, action, date] = Array.from(
-          row.querySelectorAll("td"),
-        );
-        const button = action.querySelector("a")!.getBoundingClientRect();
-        const titleRect = title.getBoundingClientRect();
-        const stacked = innerWidth <= 760;
-        return (
-          [number, title, action, date].every(
-            (cell) =>
-              cell.scrollWidth <= cell.clientWidth + 1 &&
-              cell.getBoundingClientRect().right <= innerWidth,
-          ) &&
-          button.height >= 44 &&
-          (stacked
-            ? button.top >= titleRect.bottom
-            : button.left >= titleRect.right)
-        );
-      }),
-    );
-    expect(fits, "Notices at " + width).toBe(true);
   }
 });
