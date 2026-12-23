@@ -196,6 +196,7 @@ route("get", "/admin/export", "admin", async (_q, u, r) => {
           .join("\r\n"),
     );
 });
+
 route("get", "/admin/stats", "admin", async () => {
   const groups = await db.certificateApplication.groupBy({
     by: ["status"],
