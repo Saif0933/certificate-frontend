@@ -107,3 +107,7 @@ Restore into an isolated environment with disabled outbound notifications. Check
 Local checks were grouped across milestones. They were not run separately after each of the 15 phases. Tests exercise application submission, calls, authorization boundaries, simulated signed capture/failure/refund events, replay protection, scanned upload, PDF generation, temporary object downloads, verification and revocation. A provider order and refund row are arranged directly in the isolated integration test. No provider-side test payment or refund has been made.
 
 Open items before release include provider and issuer onboarding, independent security and accessibility assessment, full load and disaster recovery testing, external delivery and TLS checks, end-to-end browser coverage of staff and checkout actions, failed refund recovery, configurable refund policy enforcement beyond full refunds, per-record retention and consent administration, complete OpenAPI body schemas, template logos and multilingual font support. The current list filtering and pagination are primarily client-side. Production scale requires server-side list pagination and bounded exports. Website copy is editable and needs operator review. Keep the system in development until those checks are complete.
+
+
+
+
