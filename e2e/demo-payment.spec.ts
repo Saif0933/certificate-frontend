@@ -1,4 +1,5 @@
 import { signIn } from "./sign-in";
+import { reviewPayment } from "./payment-proof";
 import { test, expect } from "@playwright/test";
 
 import QRCode from "qrcode";
@@ -81,7 +82,7 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
       );
     }
     await pay.click();
-    await expect(page.getByText("Demo payment successful")).toBeVisible();
+    await reviewPayment(page);
     await page.reload();
     await expect(page.getByText("Demo payment successful")).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);

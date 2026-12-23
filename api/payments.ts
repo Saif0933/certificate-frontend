@@ -9,7 +9,7 @@ import {
   audit,
   digest,
 } from "./core";
-import { lock, move } from "./applications";
+import { lock } from "./applications";
 import { put, signed } from "./storage";
 import crypto from "node:crypto";
 import { z } from "zod";
@@ -50,12 +50,29 @@ route("post", "/applications/:id/order", "member", async (q, u) =>
       await lock(t, applicationId);
       const a = await t.certificateApplication.findFirstOrThrow({
         where: { id: applicationId, userId: u.id, status: "PAYMENT_PENDING" },
-        include: { paymentOrder: true },
+        include: {
+          paymentOrder: {
+            include: {
+              payments: {
+                where: { paidAt: { not: null } },
+                select: { id: true },
+              },
+            },
+          },
+        },
       });
       const s = a.snapshot as any,
-        amount = s.fee + s.tax,
-        key = config("RAZORPAY_ID");
-      if (a.paymentOrder) return { ...a.paymentOrder, key };
+        amount = s.fee + s.tax;
+      if (a.paymentOrder) {
+        const { payments, ...order } = a.paymentOrder;
+        check(
+          !payments.length && order.status !== "SUCCESS",
+          "Payment already received. Refresh to upload the screenshot.",
+          409,
+        );
+        return { ...order, key: config("RAZORPAY_ID") };
+      }
+      const key = config("RAZORPAY_ID");
       const order = await gateway("orders", {
         amount,
         currency: "INR",
@@ -95,6 +112,23 @@ route("post", "/payments/verify", "member", async (q, u) => {
   return { status: order.status };
 });
 const payload = z.object({
+  method: z.string().nullish(),
+  acquirer_data: z
+    .object({ rrn: str.max(80).nullish() })
+    .nullish()
+    .catch(null),
+  error_code: str.max(100).nullish().catch(null),
+  card: z
+    .object({
+      type: z.string().nullish(),
+      last4: z
+        .string()
+        .regex(/^\d{4}$/)
+        .optional()
+        .catch(undefined),
+    })
+    .nullish()
+    .catch(null),
   id: str,
   order_id: str,
   amount: z.number().int(),
@@ -116,25 +150,53 @@ export async function settle(raw: unknown, event: string) {
     if (await t.paymentWebhookEvent.findUnique({ where: { event } })) return;
     await t.paymentWebhookEvent.create({ data: { event, kind: p.status } });
     if (order.status === "SUCCESS") return;
-    const status = p.status === "captured" ? "SUCCESS" : "FAILED";
+    // Capture records funds received. Only admin screenshot review can settle the order.
+    if (
+      await t.payment.findFirst({
+        where: { orderId: order.id, paidAt: { not: null } },
+      })
+    )
+      return;
+    const captured = p.status === "captured";
+    const status = captured ? "PENDING" : "FAILED";
     const attempt = await t.payment.findUnique({ where: { provider: p.id } });
     if (attempt) {
       check(attempt.orderId === order.id);
-      if (attempt.status === status) return;
+      if (attempt.status === status && !captured) return;
     }
+    const method =
+      p.method === "upi"
+        ? "UPI"
+        : p.card?.type === "debit"
+          ? "DEBIT_CARD"
+          : p.card?.type === "credit"
+            ? "CREDIT_CARD"
+            : undefined;
+    const details = {
+      status,
+      paidAt: captured ? new Date() : null,
+      bankReference: p.acquirer_data?.rrn ?? null,
+      failureCode: captured ? null : p.error_code,
+      method,
+      cardLast4: p.card?.last4,
+    } as const;
     await t.payment.upsert({
       where: { provider: p.id },
-      create: { orderId: order.id, provider: p.id, status, amount: p.amount },
-      update: { status },
+      create: {
+        orderId: order.id,
+        provider: p.id,
+        amount: p.amount,
+        ...details,
+      },
+      update: details,
     });
     await t.paymentOrder.update({ where: { id: order.id }, data: { status } });
-    if (status === "SUCCESS")
-      await move(
+    if (captured)
+      await notify(
         t,
-        order.application,
-        "PAID_PENDING_APPROVAL",
-        "razorpay",
-        "Payment successful",
+        order.application.userId,
+        order.application.number +
+          " · Payment received. Upload a screenshot for admin verification.",
       );
     else
       await notify(

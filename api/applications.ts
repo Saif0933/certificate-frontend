@@ -76,7 +76,11 @@ const certificates = {
 route("post", "/applications", "member", async (q, u) => {
   check(u.role === "USER");
   const service = await db.certificateService.findFirstOrThrow({
-    where: { id: id.parse(q.body.serviceId), active: true },
+    where: {
+      id: id.parse(q.body.serviceId),
+      active: true,
+      registrationPath: null,
+    },
     include,
   });
   const snapshot = {
@@ -105,7 +109,18 @@ route("get", "/applications", "member", async (_q, u) =>
     },
     include: {
       issuedCertificates: certificates,
-      paymentOrder: { include: { payments: { include: { refund: true } } } },
+      paymentOrder: {
+        include: {
+          payments: {
+            include: {
+              refund: true,
+              proof: {
+                select: { id: true, submittedAt: true, verifiedAt: true },
+              },
+            },
+          },
+        },
+      },
       applicationFollowUps:
         u.role !== "USER" ? { orderBy: { createdAt: "desc" }, take: 1 } : false,
     },
@@ -127,7 +142,18 @@ route("get", "/applications/:id", "member", async (q, u) =>
       applicationFollowUps:
         u.role !== "USER" ? { orderBy: { createdAt: "desc" } } : false,
       issuedCertificates: certificates,
-      paymentOrder: { include: { payments: { include: { refund: true } } } },
+      paymentOrder: {
+        include: {
+          payments: {
+            include: {
+              refund: true,
+              proof: {
+                select: { id: true, submittedAt: true, verifiedAt: true },
+              },
+            },
+          },
+        },
+      },
     },
   }),
 );
@@ -354,7 +380,13 @@ route("post", "/applications/:id/status", "member", async (q, u) =>
     );
     if (status === "APPROVED")
       check(
-        payment && a.paymentOrder?.status === "SUCCESS",
+        payment &&
+          a.paymentOrder?.status === "SUCCESS" &&
+          a.userId !== u.id &&
+          !(await t.refund.findUnique({
+            where: { paymentId: payment.id },
+            select: { id: true },
+          })),
         "Verified payment required",
       );
     await move(t, a, status, u.id, remarks);

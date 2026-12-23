@@ -75,7 +75,7 @@ const quickServices = [
   { title: "Update/Cancel Registration", icon: FilePenLine, url: login },
 ];
 
-function Brand() {
+export function Brand() {
   return (
     <a className="brand" href="/" aria-label="Udyamseva">
       <Image src="/udyamseva.svg" alt="" width={54} height={44} />

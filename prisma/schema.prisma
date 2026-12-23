@@ -35,6 +35,7 @@ model User {
   notifications           Notification[]
   supportTickets          SupportTicket[]
   supportMessages         SupportMessage[]
+  verifiedPaymentProofs   PaymentProof[]
 }
 
 model Role {
@@ -443,8 +444,24 @@ model Payment {
   cardLast4      String?        @db.VarChar(4)
   bankReference  String?
   refund         Refund?
+  proof          PaymentProof?
 
   @@index([orderId, createdAt])
+}
+
+/// Keep screenshot bytes out of routine payment and dashboard queries.
+model PaymentProof {
+  id           String    @id @default(cuid())
+  paymentId    String    @unique
+  payment      Payment   @relation(fields: [paymentId], references: [id])
+  submittedAt  DateTime  @default(now())
+  image        Bytes     @db.ByteA
+  mimeType     String
+  verifiedAt   DateTime?
+  verifiedById String?
+  verifiedBy   User?     @relation(fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@index([verifiedAt, submittedAt])
 }
 
 model PaymentWebhookEvent {

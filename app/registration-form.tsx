@@ -25,7 +25,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { demo, demoFee, demoId } from "./demo";
-import { money, post, run } from "./client";
+import { money, post, run, useData } from "./client";
+import {
+  registrationPaths,
+  type RegistrationKind,
+} from "../shared/registration";
 import {
   forms,
   portalUrl,
@@ -381,13 +385,15 @@ function Migration() {
   );
 }
 
-function Agreement() {
+function Agreement({ live }: { live: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <div className={styles.agreement}>
       <label>
         <input
           type="checkbox"
+          name="terms"
+          value="yes"
           required
           aria-label="I agree to the Terms of Service [Updated]"
         />
@@ -410,10 +416,11 @@ function Agreement() {
           information and select documents you have permission to use.
         </p>
         <p>
-          The details and selected file stay on this page. Only the service name
-          and test payment record are saved in your browser during test
-          checkout. Opening the official portal does not transfer them. You must
-          complete registration separately on the government website.
+          {live
+            ? "Continuing to payment submits your details and selected document to Udyamseva for private assistance. Administrators can review this information and your payment screenshot."
+            : "The form details and selected document stay on this page. Test payments and test screenshots are saved in your browser."}{" "}
+          Opening the official portal does not transfer them. You must complete
+          registration separately on the government website.
         </p>
       </dialog>
     </div>
@@ -543,16 +550,44 @@ export function RegistrationForm({
   const request = useRef<string | null>(null);
   const [review, setReview] = useState<[string, string][] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const services = useData(demo ? "" : "/services");
+  const service = services.data?.find(
+    (s: { registrationPath: RegistrationKind | null }) =>
+      s.registrationPath && registrationPaths[s.registrationPath] === path,
+  );
+  const canPay = demo || !!service;
 
   async function checkout() {
-    if (!demo || busy || !review) return;
+    if (!canPay || busy || !review || !form.current) return;
+    const data = new FormData(form.current);
     setBusy(true);
     await run(async () => {
       request.current ??= demoId();
-      const application = await post("/applications", {
-        registrationPath: path,
-        requestId: request.current,
-      });
+      let body: FormData | undefined;
+      if (!demo) {
+        body = new FormData();
+        body.set("requestId", request.current);
+        body.set("serviceId", service.id);
+        body.set("registrationPath", service.registrationPath);
+        body.set("amount", String(service.fee + service.tax));
+        body.set(
+          "fields",
+          JSON.stringify({
+            ...Object.fromEntries(review),
+            terms: data.get("terms"),
+          }),
+        );
+        const file = data.get("Upload");
+        if (file instanceof File) body.set("file", file);
+      }
+      const application = await post(
+        demo ? "/applications" : "/registrations",
+        body ?? {
+          registrationPath: path,
+          requestId: request.current,
+        },
+      );
       location.assign("/dashboard/applications/" + application.id);
     }, "");
     setBusy(false);
@@ -567,7 +602,7 @@ export function RegistrationForm({
         typeof value === "string" ? value.trim() : value.name,
       ],
     );
-    setReview(fields.filter(([, value]) => value));
+    setReview(fields.filter(([key, value]) => key !== "terms" && value));
     heading.current?.focus();
   }
 
@@ -587,7 +622,7 @@ export function RegistrationForm({
               {review ? "Check your details before continuing." : description}
             </p>
           </div>
-          <form hidden={!!review} method="post" onSubmit={preview}>
+          <form ref={form} hidden={!!review} method="post" onSubmit={preview}>
             <fieldset disabled={!ready} className="min-w-0">
               <ApplicantDetails
                 user={user}
@@ -596,7 +631,7 @@ export function RegistrationForm({
               {path === "/uam-migration" && <Migration />}
               {path === "/new-registration" && <Business />}
               <div className={styles.bottom}>
-                <Agreement />
+                <Agreement live={!!service} />
                 <button type="submit">
                   Review details <ArrowRight size={18} aria-hidden />
                 </button>
@@ -615,16 +650,22 @@ export function RegistrationForm({
                   ))}
                 </dl>
               </Section>
-              {demo && (
+              {canPay && (
                 <div className={styles.payment}>
                   <div>
-                    <h3>Test checkout</h3>
+                    <h3>
+                      {demo ? "Test checkout" : "Optional private assistance"}
+                    </h3>
                     <p>
-                      No money will be charged. Udyam registration is free on
-                      the official portal.
+                      {demo
+                        ? "No money will be charged."
+                        : "Continuing to payment sends your details and any supporting document to Udyamseva. The fee includes tax."}{" "}
+                      Udyam registration is free on the official portal.
                     </p>
                   </div>
-                  <strong>{money(demoFee)}</strong>
+                  <strong>
+                    {money(demo ? demoFee : service.fee + service.tax)}
+                  </strong>
                 </div>
               )}
               <div className={styles.bottom}>
@@ -643,11 +684,11 @@ export function RegistrationForm({
                   href={portal}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={demo ? styles.freeLink : "btn"}
+                  className={canPay ? styles.freeLink : "btn"}
                 >
                   Open official portal <ArrowUpRight size={16} aria-hidden />
                 </a>
-                {demo && (
+                {canPay && (
                   <button type="button" disabled={busy} onClick={checkout}>
                     {busy ? "Opening payment…" : "Continue to payment"}{" "}
                     <ArrowRight size={18} aria-hidden />
@@ -658,8 +699,11 @@ export function RegistrationForm({
           )}
           <p className={styles.note}>
             <LockKeyhole size={16} aria-hidden />
-            Your details stay on this page. Enter them separately on the
-            official portal to complete registration.
+            {service
+              ? "Only continue to payment if you want to submit these details for private assistance."
+              : "Your details stay on this page."}{" "}
+            Enter them separately on the official portal to complete
+            registration.
           </p>
         </div>
       </div>

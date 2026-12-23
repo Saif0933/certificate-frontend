@@ -5,6 +5,7 @@ COPY package*.json ./
 COPY prisma ./prisma
 RUN npm ci && npx prisma generate
 COPY api ./api
+COPY app/districts.json ./app/districts.json
 COPY shared ./shared
 COPY scripts ./scripts
 USER node

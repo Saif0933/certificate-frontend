@@ -1,4 +1,8 @@
 import { Login } from "./login";
+import {
+  registrationPaths,
+  type RegistrationKind,
+} from "../shared/registration";
 import { demo } from "./demo";
 import { Sample } from "./samples";
 import { useForm } from "react-hook-form";
@@ -104,6 +108,10 @@ export function Auth({
     } else if (page === "login") {
       if (result.mfaRequired) {
         setStaffChallenge(true);
+        return;
+      }
+      if (["ADMIN", "SUPER_ADMIN"].includes(result.role)) {
+        location.assign("/admin");
         return;
       }
       if (onSignedIn) return onSignedIn();
@@ -218,13 +226,15 @@ export function Service({ code, user }: any) {
             <b>Eligibility</b>
             {s.eligibility}
             <b>Required documents</b>
-            {s.certificateFormFields
-              .filter(
-                (f: any) =>
-                  ["document", "image"].includes(f.kind) && f.required,
-              )
-              .map((f: any) => f.label)
-              .join(", ") || "None"}
+            {s.registrationPath === "NEW_REGISTRATION"
+              ? "Supporting document"
+              : s.certificateFormFields
+                  .filter(
+                    (f: any) =>
+                      ["document", "image"].includes(f.kind) && f.required,
+                  )
+                  .map((f: any) => f.label)
+                  .join(", ") || "None"}
             <b>Instructions</b>
             {s.instructions}
             <p>Processing time · {s.processing}</p>
@@ -232,7 +242,14 @@ export function Service({ code, user }: any) {
               Fee {money(s.fee)} + tax {money(s.tax)}
             </p>
             <strong>Total {money(s.fee + s.tax)}</strong>
-            {user ? (
+            {s.registrationPath ? (
+              <a
+                className="btn"
+                href={registrationPaths[s.registrationPath as RegistrationKind]}
+              >
+                Open registration form
+              </a>
+            ) : user ? (
               <button
                 onClick={() =>
                   run(

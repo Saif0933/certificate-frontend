@@ -26,6 +26,7 @@ function Overview({ rows, admin }: any) {
         ![
           "REJECTED",
           "CANCELLED",
+          "APPROVED",
           "CERTIFICATE_ISSUED",
           "TEST_PAYMENT_COMPLETE",
         ].includes(r.status),
@@ -154,7 +155,17 @@ function Records({ rows, page, user }: any) {
               <h3>{snapshot.name}</h3>
               <p>
                 {number} · {date(submitted)} ·{" "}
-                {money(snapshot.fee + snapshot.tax)} · <b>{label(status)}</b>
+                {money(snapshot.fee + snapshot.tax)} ·{" "}
+                <b
+                  role="status"
+                  className={
+                    status === "APPROVED"
+                      ? "rounded-full bg-emerald-50 px-2 py-1 text-emerald-800"
+                      : undefined
+                  }
+                >
+                  {label(status)}
+                </b>
               </p>
               {f?.[0]?.next && <p>Callback · {date(f[0].next)}</p>}
               {p && (
@@ -164,6 +175,13 @@ function Records({ rows, page, user }: any) {
                     {p.refund && " · Refund " + p.refund.status}
                   </p>
                   {demo && <p>Demo reference · {p.id}</p>}
+                  {p.status === "PENDING" && p.paidAt && (
+                    <p>
+                      {p.proof
+                        ? "Pending admin verification"
+                        : "Upload your payment screenshot to continue."}
+                    </p>
+                  )}
                   {!demo && p.status === "SUCCESS" && (
                     <Download
                       title="Receipt"
@@ -207,7 +225,12 @@ function Records({ rows, page, user }: any) {
                   )}
                 </>
               )}
-              <a href={"/dashboard/applications/" + id}>View details →</a>
+              <a href={"/dashboard/applications/" + id}>
+                {owner && p?.status === "PENDING" && p.paidAt && !p.proof
+                  ? "Upload screenshot"
+                  : "View details"}{" "}
+                →
+              </a>
             </div>
           ),
         )}
@@ -257,6 +280,7 @@ export default function Dashboard({ page, user, appId }: any) {
       </Button>
       <aside id="dashboard-links" className={open ? "stack" : "stack folded"}>
         <b>{user.name}</b>
+        {admin && <a href="/admin">Admin overview</a>}
         {links.map((k) => (
           <a
             key={k}

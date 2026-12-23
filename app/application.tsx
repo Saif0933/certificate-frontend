@@ -6,6 +6,7 @@ import { Form, saved } from "./forms";
 import { demo } from "./demo";
 import { portalUrl } from "./registration-options";
 import { DemoCheckout } from "./demo-checkout";
+import { PaymentProof } from "./payment-proof";
 import { Sample } from "./samples";
 export function Download({ path, title }: any) {
   return (
@@ -223,7 +224,7 @@ function Wizard({ a, base, values }: any) {
     </div>
   );
 }
-async function pay(base: string) {
+async function pay(base: string, onPaid: () => void) {
   const order = await post(base + "/order");
   if (!(window as any).Razorpay)
     await new Promise((resolve, reject) => {
@@ -239,11 +240,13 @@ async function pay(base: string) {
     amount: order.amount,
     currency: "INR",
     name: "Udyamseva",
-    handler: (data: any) =>
-      run(
+    handler: (data: any) => {
+      onPaid();
+      return run(
         () => post("/payments/verify", data),
         "Payment submitted. Waiting for capture confirmation.",
-      ),
+      );
+    },
   }).open();
 }
 function Review({ base, a, user }: any) {
@@ -387,6 +390,7 @@ function Review({ base, a, user }: any) {
   );
 }
 export default function Application({ appId, user }: any) {
+  const [awaitingCapture, setAwaitingCapture] = useState(false);
   const base = "/applications/" + appId,
     q = useData(base),
     a = q.data
@@ -396,13 +400,49 @@ export default function Application({ appId, user }: any) {
   const values = Object.fromEntries(
     (a?.applicationFieldResponses || []).map((x: any) => [x.key, x.value]),
   );
-  if (demo && owner && a?.status === "PAYMENT_PENDING")
-    return <DemoCheckout application={a} base={base} />;
+  if (owner && a?.status === "PAYMENT_PENDING") {
+    const payment = a.paymentOrder?.payments.find(
+      (p: any) => p.paidAt && p.status === "PENDING",
+    );
+    if (payment)
+      return (
+        <PaymentProof
+          application={a}
+          payment={payment}
+          refresh={() => q.refetch()}
+        />
+      );
+    if (demo) return <DemoCheckout application={a} base={base} />;
+  }
   return (
     <Load query={q}>
       {a && (
         <div className="stack">
           <h1>{a.snapshot.name}</h1>
+          {owner && a.status === "PAID_PENDING_APPROVAL" && (
+            <div
+              role="status"
+              className="rounded-xl bg-amber-50 p-4 text-amber-900"
+            >
+              <strong>Awaiting admin approval</strong>
+              <p>
+                Your payment is verified. Your application is waiting for
+                approval.
+              </p>
+            </div>
+          )}
+          {owner && a.status === "APPROVED" && (
+            <div
+              role="status"
+              className="rounded-xl bg-emerald-50 p-4 text-emerald-900"
+            >
+              <strong>Application approved</strong>
+              <p>
+                Udyamseva has approved your {demo ? "demo " : ""}application{" "}
+                {a.number}.
+              </p>
+            </div>
+          )}
           {demo && a.paymentOrder?.status === "SUCCESS" && (
             <div
               role="status"
@@ -452,9 +492,23 @@ export default function Application({ appId, user }: any) {
                 {p.provider} · {label(p.status)} · {money(p.amount)}
               </p>
             ))}
-          {owner && a.status === "PAYMENT_PENDING" && (
-            <button onClick={() => run(() => pay(base), "")}>Pay now</button>
-          )}
+          {owner &&
+            a.status === "PAYMENT_PENDING" &&
+            (awaitingCapture && a.paymentOrder?.status !== "FAILED" ? (
+              <div className="panel stack" role="status">
+                Waiting for payment confirmation. You can upload your screenshot
+                once the payment is confirmed.
+                <button onClick={() => q.refetch()}>Check status</button>
+              </div>
+            ) : (
+              <button
+                onClick={() =>
+                  run(() => pay(base, () => setAwaitingCapture(true)), "")
+                }
+              >
+                Pay now
+              </button>
+            ))}
           {owner &&
             [
               "DRAFT",

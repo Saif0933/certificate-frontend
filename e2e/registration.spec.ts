@@ -1,4 +1,5 @@
 import { signIn } from "./sign-in";
+import { reviewPayment } from "./payment-proof";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openForm(page: Page, title: string, width: number) {
@@ -214,7 +215,7 @@ test("A signed-in user can complete a test payment without submitting UAM data",
   const code = await page.locator("form details p").innerText();
   await page.getByLabel("Demo code", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Pay ₹499 via UPI" }).click();
-  await expect(page.getByText("Demo payment successful")).toBeVisible();
+  await reviewPayment(page);
   await page.reload();
   await expect(page.getByText("Demo payment successful")).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
@@ -225,4 +226,7 @@ test("A signed-in user can complete a test payment without submitting UAM data",
   await page.getByText("View payments").click();
   await expect(page.getByText(/Demo reference/)).toHaveCount(1);
   await expect(page.getByText(/UPI.*SUCCESS/)).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Approved" }),
+  ).toBeVisible();
 });

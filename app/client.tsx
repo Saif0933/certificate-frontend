@@ -30,16 +30,34 @@ export const get = async (url: string) =>
 export const post = async (url: string, data?: any) =>
   demo ? demoRequest(url, data ?? {}) : (await api.post(url, data)).data;
 export const useData = (url: string) =>
-  useQuery({ queryKey: [url], queryFn: () => get(url), enabled: !!url });
+  useQuery({
+    queryKey: [url],
+    queryFn: () => get(url),
+    enabled: !!url,
+    refetchOnWindowFocus: url.startsWith("/applications"),
+    refetchInterval: (query) => {
+      if (!url.startsWith("/applications")) return false;
+      const data = query.state.data;
+      return (Array.isArray(data) ? data : [data]).some(
+        (a) =>
+          a?.status === "PAID_PENDING_APPROVAL" ||
+          (a?.status === "PAYMENT_PENDING" && a.paymentOrder),
+      )
+        ? 5000
+        : false;
+    },
+  });
 export const money = (n: number) =>
   "₹" + (n / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 export const date = (s: string) =>
   s ? new Date(s).toLocaleString("en-IN") : "—";
 export const label = (s: string) =>
-  s
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/^./, (x) => x.toUpperCase());
+  s === "PAID_PENDING_APPROVAL"
+    ? "Awaiting approval"
+    : s
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/^./, (x) => x.toUpperCase());
 export const toast = (detail: string) =>
   window.dispatchEvent(new CustomEvent("notice", { detail }));
 export async function run(fn: () => Promise<any>, message = "Saved") {

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Form, saved } from "./forms";
 import { post, useData, Load } from "./client";
 import { ArrowUp, ArrowDown, Trash2 } from "lucide-react";
+import { registrationPaths } from "../shared/registration";
+import { forms } from "./registration-options";
 export function Catalog() {
   const q = useData("/admin/catalog"),
     [s, set] = useState<any>({}),
@@ -72,10 +74,20 @@ export function Catalog() {
         {categories.length && templates.length ? (
           <Form
             key={version}
-            initial={s}
+            initial={{ ...s, registrationPath: s.registrationPath ?? "NONE" }}
             fields={{
               name: "Service name",
               code: "Unique code",
+              registrationPath: [
+                "Checkout form",
+                [
+                  { id: "NONE", name: "Standard certificate" },
+                  ...Object.entries(registrationPaths).map(([id, path]) => ({
+                    id,
+                    name: forms[path].title + " (private assistance)",
+                  })),
+                ],
+              ],
               categoryId: ["Category", categories],
               templateId: [
                 "Template",
@@ -92,7 +104,14 @@ export function Catalog() {
             }}
             action="Save service"
             submit={async (data: any) => {
-              await post("/admin/services", { ...data, fields });
+              await post("/admin/services", {
+                ...data,
+                registrationPath:
+                  data.registrationPath === "NONE"
+                    ? null
+                    : data.registrationPath,
+                fields,
+              });
               saved();
             }}
           >

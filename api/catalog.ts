@@ -1,5 +1,6 @@
 import { route, db, str, id, audit } from "./core";
 import { z } from "zod";
+import { RegistrationPath } from "@prisma/client";
 export const include = {
   category: true,
   template: true,
@@ -38,6 +39,7 @@ const field = z
   );
 const amount = z.coerce.number().int().nonnegative().max(999999999);
 const service = z.object({
+  registrationPath: z.nativeEnum(RegistrationPath).nullish(),
   name: str,
   code: z.string().regex(/^[a-zA-Z0-9-]{1,50}$/),
   categoryId: id,

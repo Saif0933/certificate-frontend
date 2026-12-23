@@ -1,0 +1,118 @@
+.box {
+  overflow-wrap: anywhere;
+  width: min(100%, 620px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: clamp(16px, 3vw, 32px);
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 32px #34146d0a;
+}
+.box h1 {
+  font-size: clamp(23px, 3vw, 30px);
+}
+.box p,
+.box small {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.top,
+.links,
+.top span,
+.info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top,
+.links {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.top span {
+  border-radius: 24px;
+  padding: 6px 12px;
+  color: #895000;
+  background: #fff3ca;
+  font-weight: 650;
+  font-size: 13px;
+}
+.top strong {
+  font-size: 26px;
+}
+.info {
+  background: #edf9f3;
+  color: #116348;
+  border-radius: 12px;
+  padding: 16px;
+  align-items: flex-start;
+}
+.info p {
+  margin-top: 4px;
+  color: #2a5e4e;
+}
+.info svg {
+  flex: none;
+}
+.box .note {
+  font-size: 13px;
+}
+.box form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.upload {
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 20px 12px;
+  border-radius: 12px;
+  border: 1px dashed #9665de;
+  color: var(--purple);
+  background: #faf8ff;
+}
+.upload:focus-within {
+  outline: 3px solid var(--purple);
+}
+.upload input {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.upload small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.image {
+  max-height: 340px;
+  max-width: 100%;
+  margin: auto;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.box button {
+  min-height: 44px;
+}
+.links a {
+  color: var(--purple);
+  font-weight: 650;
+}
+.links button {
+  font-size: 13px;
+  padding-inline: 12px;
+}
+.box [role="alert"] {
+  color: #ab243c;
+}

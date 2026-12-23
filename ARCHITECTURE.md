@@ -5,6 +5,8 @@ Users ↔ roles ↔ permissions. Users own sessions, one-use tokens, tickets →
 ## API plan
 POST /api/auth/{register,login,refresh,logout,verify,forgot,reset,change}. GET /api/me, /services, /verify/:code. POST /applications, /applications/:id/{save,submit,file,assign,call,status,order,issue}. POST /payments/{verify,webhook}. Staff resources under /admin. Scoped reads enforce ownership or assignment.
 ## State machine
+POST /api/registrations creates a PAYMENT_PENDING application for a configured private assistance service. Signed capture records paidAt. The payment and order remain PENDING. The owner uploads a screenshot with POST /api/payments/:id/proof. Administrators view the image with GET /api/admin/payment-proofs/:id and verify with POST /api/admin/payment-proofs/:id/verify. Replacement creates a fresh proof ID. Verification locks the application, checks the current proof, marks the payment and order SUCCESS and moves the application to PAID_PENDING_APPROVAL. PostgreSQL stores scanned registration documents and payment screenshots separately from list responses.
+
 DRAFT → SUBMITTED → UNDER_REVIEW ↔ FOLLOW_UP_PENDING → USER_CONFIRMED → PAYMENT_PENDING → PAID_PENDING_APPROVAL → APPROVED → CERTIFICATE_PROCESSING → CERTIFICATE_ISSUED. Corrections return through ACTION_REQUIRED to review or paid approval. Prepayment cancellation and rejection close cases. Paid rejection starts full refund. Reissue invalidates prior revision.
 ## Delivery checklist
 1. Scaffold and dependency checks

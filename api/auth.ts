@@ -34,16 +34,28 @@ const cookie = {
   sameSite: "strict" as const,
   path: "/api",
 };
-async function issue(r: Response, userId: string) {
+async function issue(r: Response, userId: string, login = false) {
   const raw = random(),
     maxAge = 7 * 86400000;
-  const s = await db.refreshSession.create({
+  const create = db.refreshSession.create({
     data: {
       userId,
       digest: digest(raw),
       expires: new Date(Date.now() + maxAge),
     },
   });
+  const s = login
+    ? (
+        await db.$transaction([
+          create,
+          db.user.update({
+            where: { id: userId },
+            data: { lastLoginAt: new Date() },
+            select: { id: true },
+          }),
+        ])
+      )[0]
+    : await create;
   r.cookie("portal_session", "1", {
     ...cookie,
     httpOnly: false,
@@ -166,7 +178,7 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
       "Code already used",
     );
   }
-  return issue(r, u.id);
+  return issue(r, u.id, true);
 });
 route("post", "/auth/refresh", "public", async (q, _u, r) => {
   const s = await db.refreshSession.findUnique({

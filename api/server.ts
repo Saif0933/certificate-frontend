@@ -1,8 +1,11 @@
 import { app, endpoints, env } from "./core";
 import "./auth";
 import "./payments";
+import "./payment-proof";
+import "./registrations";
 import "./certificates";
 import "./management";
+import "./admin/records";
 import { ZodError } from "zod";
 import { ErrorRequestHandler } from "express";
 app.get("/api/openapi.json", (_q, r) =>

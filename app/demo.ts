@@ -211,6 +211,61 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
     save();
     return ticket;
   }
+  if (url.startsWith("/applications")) {
+    const pending = applications.filter(
+      (a: any) =>
+        a.paymentOrder?.status === "PENDING" ||
+        a.status === "PAID_PENDING_APPROVAL" ||
+        (a.status === "TEST_PAYMENT_COMPLETE" &&
+          a.paymentOrder?.payments[0]?.proof?.verifiedAt),
+    );
+    if (pending.length) {
+      const { readReview } = await import("./demo-reviews");
+      for (const a of pending) {
+        const payment = a.paymentOrder.payments[0];
+        const review = await readReview(payment.id);
+        if (!review || review.row.application.id !== a.id) continue;
+        const proof = review.row.payments[0].proof;
+        payment.proof = proof;
+        if (!proof?.verifiedAt) continue;
+        if (
+          a.paymentOrder.status === "PENDING" ||
+          a.status === "TEST_PAYMENT_COMPLETE"
+        ) {
+          payment.status = a.paymentOrder.status = "SUCCESS";
+          a.status = "PAID_PENDING_APPROVAL";
+          a.applicationStatusHistorys.push({
+            id: demoId(),
+            status: a.status,
+            createdAt: proof.verifiedAt,
+            remarks: "Payment verified by demo admin",
+          });
+          save();
+        }
+        if (!review.approvedAt || review.row.application.status !== "APPROVED")
+          continue;
+        a.status = "APPROVED";
+        if (!a.snapshot.registrationPath) {
+          const service = services.find((s) => s.id === a.snapshot.id);
+          if (!service) throw Error("Sample certificate unavailable.");
+          a.issuedCertificates = [
+            {
+              id: service.code,
+              number: service.sampleNumber,
+              createdAt: review.approvedAt,
+            },
+          ];
+        }
+        a.applicationStatusHistorys.push({
+          id: demoId(),
+          status: a.status,
+          createdAt: review.approvedAt,
+          remarks: "Application approved by demo admin",
+        });
+        save();
+      }
+    }
+  }
   if (url === "/applications") {
     if (!data) return applications;
     const path: string = data.registrationPath ?? "";
@@ -221,7 +276,8 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
         (item: any) =>
           item.snapshot.registrationPath === path &&
           (item.requestId === data.requestId ||
-            item.status === "PAYMENT_PENDING"),
+            item.status === "PAYMENT_PENDING" ||
+            item.status === "PAID_PENDING_APPROVAL"),
       );
       if (pending) return pending;
     }
@@ -267,22 +323,14 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
         id: demoId(),
         provider: data.method,
         amount: application.snapshot.fee + application.snapshot.tax,
-        status: "SUCCESS",
+        status: "PENDING",
+        paidAt: now,
         createdAt: now,
       };
-      application.paymentOrder = { status: "SUCCESS", payments: [payment] };
-      if (application.snapshot.registrationPath) {
-        application.status = "TEST_PAYMENT_COMPLETE";
-      } else {
-        const service = services.find((s) => s.id === application.snapshot.id);
-        if (!service) throw Error("Sample certificate unavailable.");
-        application.issuedCertificates = [
-          { id: service.code, number: service.sampleNumber, createdAt: now },
-        ];
-        application.status = "CERTIFICATE_ISSUED";
-      }
+      application.paymentOrder = { status: "PENDING", payments: [payment] };
     } else if (
       action === "status" &&
+      !application.paymentOrder &&
       data.status === "CANCELLED" &&
       ["DRAFT", "SUBMITTED", "PAYMENT_PENDING"].includes(application.status)
     ) {

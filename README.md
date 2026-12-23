@@ -1,8 +1,10 @@
 # CertifyOne
 
-A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). New Registration, UAM Migration and Assisted UAM open local preparation forms with an editable review. Entries and selected files stay on the page. In browser demo mode, Continue to payment creates a ₹499 test checkout tied to the signed-in account. Only the service and payment metadata are retained for the dashboard. No money moves, no form is filed and no Udyam certificate is issued. Users complete their application separately on the official portal. The forms use state and district names from the [Local Government Directory](https://lgdirectory.gov.in/) via the [8 December 2026 snapshot](https://github.com/ramSeraph/opendata/releases/download/lgd-latest/districts.08Dec2026.csv.7z).
+A Next.js App Router site, Express REST API and BullMQ email worker. See [architecture](ARCHITECTURE.md) and [PostgreSQL schema](prisma/schema.prisma). New Registration, UAM Migration and Assisted UAM open preparation forms with an editable review. Users complete their application separately on the official portal. The forms use state and district names from the [Local Government Directory](https://lgdirectory.gov.in/) via the [8 December 2026 snapshot](https://github.com/ramSeraph/opendata/releases/download/lgd-latest/districts.08Dec2026.csv.7z).
 
 ## Temporary browser demo
+
+Continue to payment creates a ₹499 test checkout. No money moves and form details stay on the page. Upload a fictional screenshot after checkout. Open `/admin` in another tab of the same browser profile and choose **Payments → Needs review → View**. Check the reference, tick the confirmation and choose **Verify payment**. The demo stores screenshots in IndexedDB, visible to anyone using that browser profile. Clear site data to remove them. Use only test images.
 
 Development and production builds currently use the browser demo by default. Run `npm run dev` locally or deploy the Next.js app over HTTPS with `npm run build` and `npm start`. The demo uses no database, payment provider or API server. Leave `NEXT_PUBLIC_STATIC_DEMO` unset or set it to `true` at build time.
 
@@ -19,8 +21,18 @@ The current workspace has an ignored development environment. Keep this file pri
 3. In Catalog create the issuer template, category and service, add any required document and image fields, and publish. Fees and fixed taxes are integer paise. Set field keys once, options as comma-separated values and numeric limits as values or character lengths. The initial service, pricing, applicant and template are frozen at draft creation.
 4. Apply with a customer account. Save a draft, upload evidence and submit. Staff can be promoted by the super admin under Users. Use securely provisioned base32 TOTP secrets. Support access is scoped to assigned cases. Only administrators can make final payment or issuance decisions.
 5. Start review, log a call with USER_CONFIRMED, confirm the application and separately enable payment. Payment will be unavailable without configured Razorpay credentials. An application in paid review can be sent back for corrections without requiring a second payment.
-6. After verified capture, approve, or reject with remarks. Paid rejections create a full refund request for an administrator to process under Refunds. For issuance use a private official PDF or generate a PDF with QR. Only use an organization with documented authority and list its exact name in AUTHORIZED_ISSUERS. Leave the development issuer disabled. Reissuing revokes the old record.
+6. After manual payment verification, approve or reject with remarks. Paid rejections create a full refund request for an administrator to process under Refunds. For issuance use a private official PDF or generate a PDF with QR. Only use an organization with documented authority and list its exact name in AUTHORIZED_ISSUERS. Leave the development issuer disabled. Reissuing revokes the old record.
 7. Public verification accepts the generated number or code. QR codes open the same route. The portal never publishes holder names. Uploaded PDFs are preserved unchanged, so their existing content must be checked manually.
+
+### Payment review with the backend
+
+Run migrations and regenerate the Prisma client before starting the updated API. Configure Razorpay, webhook delivery and ClamAV. For private assistance, associate a published service with each supported form using **Dashboard → Catalog → Checkout form**. Each form can have one service. The configured fee and tax apply. Continuing to payment submits the reviewed form and supporting document to the database. These applications go directly to payment. Leaving a form unassigned keeps local preparation and the free official portal available.
+
+After gateway capture, open **Dashboard → Payments → Upload screenshot**. Use a PNG or JPEG up to 5 MB and 16 megapixels. Show the amount and reference and hide unrelated banking details. The owner can replace the image until verification. Administrators sign in with MFA and use **/admin → Payments → Needs review → View** to check the latest image against the transaction. Click **Verify payment** only after confirming the reference and amount. The receipt becomes available after verification. Application approval is separate. The database records the reviewer and time.
+
+### Approving applications
+
+After checking the payment, review the application and click **Approve** in the same panel. To return later, choose **Payments → Awaiting approval → View** or open the application under **Users**. The applicant sees **Approved** in their dashboard and application timeline. Approval applies to the Udyamseva application. It does not issue a government certificate.
 
 ### Recreate locally
 

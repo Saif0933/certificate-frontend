@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import request from "supertest";
 import crypto from "node:crypto";
 import argon from "argon2";
@@ -81,6 +81,28 @@ test.runIf(process.env.INTEGRATION === "1")(
       admin = await login(staff, totp.generate());
     await http.get("/api/admin/stats").set("Cookie", owner).expect(403);
     await http.get("/api/admin/stats").set("Cookie", admin).expect(200);
+    for (const path of [
+      "summary",
+      "users",
+      "payments",
+      "payments/" + user.id,
+      "users/" + user.id,
+      "uploads/" + user.id,
+    ]) {
+      await http.get("/api/admin/records/" + path).expect(401);
+      await http
+        .get("/api/admin/records/" + path)
+        .set("Cookie", owner)
+        .expect(403);
+    }
+    const records = (path: string) =>
+      http.get("/api/admin/records/" + path).set("Cookie", admin);
+    await records("summary").expect(200);
+    await records("users?page=0").expect(400);
+    const accounts = await records("users").query({ q: email }).expect(200);
+    expect(accounts.body.total).toBe(1);
+    expect(accounts.body.rows[0].id).toBe(user.id);
+    expect(accounts.text).not.toMatch(/"password"|"mfa"|"refreshSessions"/);
     const s = await db.certificateService.findUniqueOrThrow({
       where: { code: "training" },
     });
@@ -228,6 +250,8 @@ test.runIf(process.env.INTEGRATION === "1")(
             entity: {
               id: status === "failed" ? random() : payment,
               order_id: order.provider,
+              method: "upi",
+              acquirer_data: { rrn: "123456789012" },
               status,
               currency: "INR",
               amount,
@@ -243,12 +267,144 @@ test.runIf(process.env.INTEGRATION === "1")(
       send(event("captured")).expect(200),
       send(event("captured")).expect(200),
     ]);
+    const pending = await db.payment.findUniqueOrThrow({
+      where: { provider: payment },
+    });
+    expect(pending.status).toBe("PENDING");
+    expect(pending.paidAt).toBeTruthy();
+    expect(pending.bankReference).toBe("123456789012");
+    expect(pending.method).toBe("UPI");
+    await http
+      .get("/api/payments/" + pending.id + "/receipt")
+      .set("Cookie", owner)
+      .expect(404);
+    await status("APPROVED").expect(403);
+    await post(base + "/order", owner)
+      .send({})
+      .expect(409);
+    const proofPath = "/payments/" + pending.id + "/proof";
+    const png = await (await import("qrcode")).toBuffer("Test payment");
+    const otherUser = await db.user.create({
+      data: {
+        name: "Other applicant",
+        email: random() + "@example.test",
+        password: user.password,
+        mobile,
+        verified: true,
+        userRoles: { create: { role: { connect: { name: "USER" } } } },
+      },
+    });
+    const other = await login(otherUser.email);
+    await post(proofPath, other).attach("file", png, "test.png").expect(404);
+    await post(proofPath, support).attach("file", png, "test.png").expect(403);
+    await post(proofPath, owner)
+      .attach("file", Buffer.from("fake"), "test.png")
+      .expect(400);
+    // The isolated CI stack does not have ClamAV. Still run the actual image decoder.
+    const scanner =
+      env.FILE_TEST !== "1"
+        ? vi
+            .spyOn(await import("./storage"), "scan")
+            .mockImplementation(async (file) => file!)
+        : null;
+    const first = await post(proofPath, owner)
+      .attach("file", png, "test.png")
+      .expect(200);
+    await post(proofPath, owner)
+      .attach("file", png, "duplicate.png")
+      .expect(409);
+    const second = await post(proofPath, owner)
+      .field("previousId", first.body.id)
+      .attach("file", png, "updated.png")
+      .expect(200);
+    scanner?.mockRestore();
+    const proof = "/admin/payment-proofs/" + second.body.id;
+    await http
+      .get("/api" + proof)
+      .set("Cookie", owner)
+      .expect(403);
+    await http
+      .get("/api" + proof)
+      .set("Cookie", support)
+      .expect(403);
+    const image = await http
+      .get("/api" + proof)
+      .set("Cookie", admin)
+      .expect(200);
+    expect(image.body).toEqual(png);
+    await post("/admin/payment-proofs/" + first.body.id + "/verify", admin)
+      .send({})
+      .expect(404);
+    await post(proof + "/verify", owner)
+      .send({})
+      .expect(403);
+    await post(proof + "/verify", support)
+      .send({})
+      .expect(403);
+    const review = await records("payments")
+      .query({ status: "REVIEW", q: payment })
+      .expect(200);
+    expect(review.body.rows[0].status).toBe("PENDING");
+    expect(review.text).not.toContain('"image"');
+    const drawer = await records("payments/" + order.id).expect(200);
+    expect(
+      drawer.body.payments.find((p: { id: string }) => p.id === pending.id)
+        .proof.id,
+    ).toBe(second.body.id);
+    expect(drawer.text).not.toContain('"image"');
+    await send({ ...event("captured"), retry: 1 }).expect(200);
+    await send(event("failed")).expect(200);
+    await status("APPROVED").expect(403);
+    const checks = await Promise.all([
+      post(proof + "/verify", admin).send({}),
+      post(proof + "/verify", admin).send({}),
+    ]);
+    expect(checks.map((c) => c.status).sort()).toEqual([200, 409]);
+    expect(
+      (
+        await db.paymentProof.findUniqueOrThrow({
+          where: { id: second.body.id },
+        })
+      ).verifiedById,
+    ).toBeTruthy();
+    await post(proofPath, owner).attach("file", png, "test.png").expect(409);
     expect(
       await db.payment.count({
         where: { orderId: order.id, status: "SUCCESS" },
       }),
     ).toBe(1);
-    await status("APPROVED").expect(200);
+    const awaiting = await records("payments")
+      .query({ status: "AWAITING_APPROVAL", q: payment })
+      .expect(200);
+    expect(awaiting.body.total).toBe(1);
+    for (const cookie of [owner, support]) {
+      await post(base + "/status", cookie)
+        .send({ status: "APPROVED" })
+        .expect(403);
+    }
+    const approvals = await Promise.all([
+      status("APPROVED"),
+      status("APPROVED"),
+    ]);
+    expect(approvals.map((r) => r.status).sort()).toEqual([200, 409]);
+    const approved = await http
+      .get("/api" + base)
+      .set("Cookie", owner)
+      .expect(200);
+    expect(approved.body.status).toBe("APPROVED");
+    expect(
+      approved.body.applicationStatusHistorys.filter(
+        (h: { status: string }) => h.status === "APPROVED",
+      ),
+    ).toHaveLength(1);
+    expect(
+      (
+        await records("payments").query({
+          status: "AWAITING_APPROVAL",
+          q: payment,
+        })
+      ).body.total,
+    ).toBe(0);
     if (env.FILE_TEST === "1")
       await post(base + "/issue", admin)
         .field("authority", "on")
@@ -330,6 +486,114 @@ test.runIf(process.env.INTEGRATION === "1")(
     expect(
       (await db.refund.findUniqueOrThrow({ where: { id: refund.id } })).status,
     ).toBe("PROCESSED");
+    const payments = await records("payments")
+      .query({ status: "REFUNDED", q: payment })
+      .expect(200);
+    expect(payments.body.total).toBe(1);
+    expect(payments.body.rows[0].application.user.id).toBe(user.id);
+    expect(payments.body.rows[0].payments).toHaveLength(2);
+    const successful = await records("payments")
+      .query({ status: "SUCCESS", q: payment })
+      .expect(200);
+    expect(successful.body.total).toBe(0);
+    const common = {
+      "Applicant name": "Test business owner",
+      "Email ID": email,
+      "Mobile number": "9876543210",
+      State: "Maharashtra",
+      terms: "yes",
+    };
+    const registrations = {
+      NEW_REGISTRATION: {
+        "Office address": "Test office",
+        District: "Pune",
+        Pincode: "411001",
+        "Type of organisation": "Partnership",
+        "Social category": "General",
+        Male: "2",
+        Female: "3",
+      },
+      UAM_MIGRATION: {
+        "UAM number": "XX00A0000000",
+        "Changes requested": "Yes",
+        "Requested updates": "Update address",
+      },
+      ASSISTED_UAM: { "Udyam registration number": "UDYAM-XX-00-0000000" },
+    };
+    let registrationId = "";
+    const documentScan =
+      env.FILE_TEST !== "1"
+        ? vi
+            .spyOn(await import("./storage"), "scan")
+            .mockImplementation(async (file) => file!)
+        : null;
+    try {
+      for (const registrationPath of Object.keys(
+        registrations,
+      ) as (keyof typeof registrations)[]) {
+        await db.certificateService.update({
+          where: { id: s.id },
+          data: { registrationPath },
+        });
+        const requestId = crypto.randomUUID();
+        function submit(amount = s.fee + s.tax) {
+          const form = post("/registrations", owner).field({
+            registrationPath,
+            requestId,
+            serviceId: s.id,
+            amount: String(amount),
+            fields: JSON.stringify({
+              ...common,
+              ...registrations[registrationPath],
+            }),
+          });
+          return registrationPath === "NEW_REGISTRATION"
+            ? form.attach("file", png, "proof.png")
+            : form;
+        }
+        await submit(1).expect(400);
+        const added = await submit().expect(200);
+        expect((await submit().expect(200)).body.id).toBe(added.body.id);
+        const item = await db.certificateApplication.findUniqueOrThrow({
+          where: { id: added.body.id },
+        });
+        expect(item.userId).toBe(user.id);
+        expect(item.status).toBe("PAYMENT_PENDING");
+        if (registrationPath === "NEW_REGISTRATION") registrationId = item.id;
+        if (registrationPath === "UAM_MIGRATION")
+          expect(
+            (
+              await db.uamMigration.findUniqueOrThrow({
+                where: { applicationId: item.id },
+              })
+            ).requestedUpdates,
+          ).toBe("Update address");
+        if (registrationPath === "ASSISTED_UAM")
+          expect(
+            (
+              await db.assistedUam.findUniqueOrThrow({
+                where: { applicationId: item.id },
+              })
+            ).udyamRegistrationNumber,
+          ).toBe("UDYAM-XX-00-0000000");
+      }
+    } finally {
+      documentScan?.mockRestore();
+      await db.certificateService.update({
+        where: { id: s.id },
+        data: { registrationPath: s.registrationPath },
+      });
+    }
+    const account = await records("users/" + user.id).expect(200);
+    expect(account.body.lastLoginAt).toBeTruthy();
+    expect(account.text).not.toMatch(/"password"|"mfa"|"uploadData"|"digest"/);
+    const item = account.body.records.find(
+      (row: { id: string }) => row.id === registrationId,
+    );
+    expect(item.fields).toContainEqual(["Total employees", "5"]);
+    expect(item.documents[0].name).toBe("proof.png");
+    const file = await records("uploads/" + registrationId).expect(200);
+    expect(file.body).toEqual(png);
     await db.$disconnect();
     redis.disconnect();
   },
