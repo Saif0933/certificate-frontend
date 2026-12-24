@@ -1,6 +1,32 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signIn } from "./sign-in";
 
+test("Home offers floating contact links and a public contact form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  const whatsapp = page.getByRole("link", { name: "WhatsApp" });
+  const call = page.getByRole("link", { name: "Call us" });
+  await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await expect(call).toHaveAttribute("href", /^tel:/);
+  for (const link of [whatsapp, call])
+    await expect(link).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(call).toBeInViewport({ ratio: 1 });
+  await page.goto("/contact");
+  await expect(call).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByLabel("Name", { exact: true }).fill("Test Visitor");
+  await page.getByLabel("Email", { exact: true }).fill("visitor@example.test");
+  await page.getByLabel("Number", { exact: true }).fill("123");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "10 to 15 digits",
+  );
+});
+
 async function checkLayout(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   expect(
