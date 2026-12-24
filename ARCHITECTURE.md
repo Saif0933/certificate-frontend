@@ -4,6 +4,12 @@ One origin via Nginx or Next rewrites. Browser → Next App Router + React Query
 Users ↔ roles ↔ permissions. Users own sessions, one-use tokens, tickets → messages, notifications and applications. Category → service → ordered fields. Service references a template. Draft creation freezes service, template and pricing. Application → responses, files, history, assignments, calls, one order → attempts → refund. Unique provider event IDs protect replay. Application → certificate revisions → download logs. Audit entries identify actors. Settings store public content and policy.
 ## API plan
 POST /api/auth/{register,login,refresh,logout,verify,forgot,reset,change}. GET /api/me, /services, /verify/:code. POST /applications, /applications/:id/{save,submit,file,assign,call,status,order,issue}. POST /payments/{verify,webhook}. Staff resources under /admin. Scoped reads enforce ownership or assignment.
+### Registration API
+
+Checkout returns the application ID and tracking number. The unique user and request ID pair makes retries safe. The initial status, audit entry and tracking notification are committed together. `POST /api/applications/track` accepts a number, applies the caller's application scope and returns a status summary. Application detail reads include registration fields and file metadata without the file contents.
+
+For a paid registration in ACTION_REQUIRED, the owner submits the reviewed fields, current revision and optional replacement file to `POST /api/registrations/:id/correct`. The API validates the original form type, scans any replacement, locks the application and rechecks status, payment and revision. It updates the matching registration row, increments the revision and returns the same application to paid review. The original payment and tracking number remain unchanged.
+
 ## State machine
 POST /api/registrations creates a PAYMENT_PENDING application for a configured private assistance service. Signed capture records paidAt. The payment and order remain PENDING. The owner uploads a screenshot with POST /api/payments/:id/proof. Administrators view the image with GET /api/admin/payment-proofs/:id and verify with POST /api/admin/payment-proofs/:id/verify. Replacement creates a fresh proof ID. Verification locks the application, checks the current proof, marks the payment and order SUCCESS and moves the application to PAID_PENDING_APPROVAL. PostgreSQL stores scanned registration documents and payment screenshots separately from list responses.
 

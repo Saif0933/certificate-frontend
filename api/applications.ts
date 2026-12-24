@@ -14,6 +14,7 @@ import {
   random,
 } from "./core";
 import { include } from "./catalog";
+import { registrationDetails } from "./registration-details";
 import { allowed } from "./state";
 import { scan, put, upload, signed, remove } from "./storage";
 import { z } from "zod";
@@ -127,6 +128,51 @@ route("get", "/applications", "member", async (_q, u) =>
     orderBy: { updatedAt: "desc" },
   }),
 );
+route("post", "/applications/track", "member", async (q, u) => {
+  const number = z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .toUpperCase()
+    .parse(q.body?.number);
+  const application = await db.certificateApplication.findFirst({
+    where: {
+      number,
+      ...scope(u),
+      ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
+    },
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      submitted: true,
+      snapshot: true,
+      service: { select: { name: true } },
+      paymentOrder: {
+        select: {
+          payments: {
+            where: { status: "PENDING", paidAt: { not: null } },
+            select: { proof: { select: { id: true } } },
+            take: 1,
+          },
+        },
+      },
+    },
+  });
+  if (!application) return { application: null };
+  const { service, paymentOrder, snapshot, ...summary } = application;
+  const payment = paymentOrder?.payments[0];
+  return {
+    application: {
+      ...summary,
+      name:
+        z.object({ name: z.string() }).safeParse(snapshot).data?.name ??
+        service.name,
+      proofSubmitted: payment ? !!payment.proof : null,
+    },
+  };
+});
 route("get", "/applications/:id", "member", async (q, u) =>
   db.certificateApplication.findFirstOrThrow({
     where: {
@@ -135,6 +181,7 @@ route("get", "/applications/:id", "member", async (q, u) =>
       ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
     },
     include: {
+      ...registrationDetails,
       user: { select: profile },
       applicationFieldResponses: true,
       applicationDocuments: docs,
@@ -188,6 +235,11 @@ for (const action of ["save", "personal", "submit"])
         },
       });
       const snapshot = a.snapshot as Record<string, any>;
+      check(
+        !snapshot.registrationPath,
+        "Use the registration correction form.",
+        409,
+      );
       // Older clients send field responses directly. Keep their saved applicant.
       const structured = typeof q.body?.applicant === "object";
       const applicant = (

@@ -148,6 +148,22 @@ test.runIf(process.env.INTEGRATION === "1")(
     expect(draft.body.snapshot.applicant).toEqual(applicant);
     expect(draft.body.user.name).toBe("Test applicant");
     expect(draft.body.status).toBe("DRAFT");
+    const tracking = { number: " " + draft.body.number.toLowerCase() + " " };
+    await post("/applications/track").send(tracking).expect(401);
+    await post("/applications/track", admin)
+      .send(tracking)
+      .expect(200, { application: null });
+    const tracked = await post("/applications/track", owner)
+      .send(tracking)
+      .expect(200);
+    expect(tracked.body.application).toEqual({
+      id: a.id,
+      name: s.name,
+      number: draft.body.number,
+      status: "DRAFT",
+      submitted: null,
+      proofSubmitted: null,
+    });
     await post(base + "/order", owner)
       .send({ amount: 1 })
       .expect(404);
@@ -552,13 +568,91 @@ test.runIf(process.env.INTEGRATION === "1")(
             : form;
         }
         await submit(1).expect(400);
-        const added = await submit().expect(200);
+        const [added, simultaneous] = await Promise.all([
+          submit().expect(200),
+          submit().expect(200),
+        ]);
+        expect(simultaneous.body).toEqual(added.body);
         expect((await submit().expect(200)).body.id).toBe(added.body.id);
         const item = await db.certificateApplication.findUniqueOrThrow({
           where: { id: added.body.id },
         });
         expect(item.userId).toBe(user.id);
         expect(item.status).toBe("PAYMENT_PENDING");
+        expect(added.body.number).toBe(item.number);
+        await post("/applications/track", other)
+          .send({ number: item.number })
+          .expect(200, { application: null });
+        const detail = "/applications/" + item.id;
+        const correction = "/registrations/" + item.id + "/correct";
+        const correctedFields = {
+          ...common,
+          ...registrations[registrationPath],
+          "Applicant name": "Updated owner",
+        };
+        const correct = (cookie: string, revision = "0") =>
+          post(correction, cookie).field({
+            revision,
+            fields: JSON.stringify(correctedFields),
+          });
+        await correct(owner).expect(409);
+        await correct(other).expect(404);
+        await http
+          .get("/api" + detail)
+          .set("Cookie", other)
+          .expect(404);
+        const amount = s.fee + s.tax;
+        await db.certificateApplication.update({
+          where: { id: item.id },
+          data: {
+            status: "PAID_PENDING_APPROVAL",
+            paymentOrder: {
+              create: {
+                status: "SUCCESS",
+                amount,
+                provider: random(),
+                payments: {
+                  create: {
+                    provider: random(),
+                    amount,
+                    status: "SUCCESS",
+                    paidAt: new Date(),
+                  },
+                },
+              },
+            },
+          },
+        });
+        const requestChanges = () =>
+          post(detail + "/status", admin)
+            .send({ status: "ACTION_REQUIRED", remarks: "Check name" })
+            .expect(200);
+        await requestChanges();
+        await post(detail + "/submit", owner)
+          .send({})
+          .expect(409);
+        const results = await Promise.all([correct(owner), correct(owner)]);
+        expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+        const updated = await http
+          .get("/api" + detail)
+          .set("Cookie", owner)
+          .expect(200);
+        expect(updated.text).not.toContain('"uploadData"');
+        expect(updated.body).toMatchObject({
+          status: "PAID_PENDING_APPROVAL",
+          registrationRevision: 1,
+          number: item.number,
+          snapshot: { applicant: { name: "Updated owner" } },
+        });
+        expect(updated.body.paymentOrder.payments).toHaveLength(1);
+        const form =
+          updated.body.newRegistration ??
+          updated.body.uamMigration ??
+          updated.body.assistedUam;
+        expect(form.applicantName).toBe("Updated owner");
+        await requestChanges();
+        await correct(owner).expect(409);
+        await correct(owner, "1").expect(200);
         if (registrationPath === "NEW_REGISTRATION") registrationId = item.id;
         if (registrationPath === "UAM_MIGRATION")
           expect(

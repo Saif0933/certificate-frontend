@@ -72,7 +72,8 @@ test.describe("Narrow mobile preview", () => {
     const submit = dialog.getByRole("button", { name: "Login", exact: true });
     await expect(submit).toBeInViewport({ ratio: 0.99 });
     await submit.tap();
-    await expect(bar.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Logout" })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

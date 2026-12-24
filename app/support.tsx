@@ -2,12 +2,10 @@ import {
   ArrowRight,
   ChevronRight,
   FileCheck2,
-  Headphones,
   Printer,
   RefreshCw,
   UserRoundCheck,
 } from "lucide-react";
-import { demo } from "./demo";
 import styles from "./support.module.css";
 
 const updates = [
@@ -69,7 +67,7 @@ export function LatestUpdates() {
     <section className={styles.latest} aria-labelledby="whats-new" id="updates">
       <div className={styles.heading}>
         <h2 id="whats-new">What’s New</h2>
-        <a href="/support/updates">
+        <a href="/updates">
           View all updates <ArrowRight size={17} aria-hidden />
         </a>
       </div>
@@ -78,54 +76,19 @@ export function LatestUpdates() {
   );
 }
 
-export function Support({ all = false }: { all?: boolean }) {
+export function Updates() {
   return (
     <div className={styles.screen}>
       <div className={styles.container}>
         <nav className={styles.crumbs} aria-label="Breadcrumb">
           <a href="/">Home</a>
           <ChevronRight size={14} aria-hidden />
-          {all ? (
-            <>
-              <a href="/support">Support</a>
-              <ChevronRight size={14} aria-hidden />
-              <span aria-current="page">What’s New</span>
-            </>
-          ) : (
-            <span aria-current="page">Support</span>
-          )}
+          <span aria-current="page">What’s New</span>
         </nav>
-        {all ? (
-          <>
-            <h1>What’s New</h1>
-            <p className={styles.subtitle}>Latest updates from Udyamseva</p>
-            <UpdateCards all />
-          </>
-        ) : (
-          <>
-            <h1>How can we help?</h1>
-            <p className={styles.subtitle}>
-              Find answers about registration, migration and printing your
-              certificate.
-            </p>
-            <section className={styles.help} aria-labelledby="support-title">
-              <Headphones size={30} aria-hidden />
-              <div>
-                <h2 id="support-title">Udyamseva support</h2>
-                <p>
-                  {demo
-                    ? "Try a support ticket in this browser. Test messages stay on this device."
-                    : "Open a ticket or check replies to your earlier requests."}
-                </p>
-              </div>
-              <a className="btn" href="/dashboard/support">
-                Support tickets <ArrowRight aria-hidden />
-              </a>
-            </section>
-          </>
-        )}
+        <h1>What’s New</h1>
+        <p className={styles.subtitle}>Latest updates from Udyamseva</p>
+        <UpdateCards all />
       </div>
-      {!all && <LatestUpdates />}
     </div>
   );
 }

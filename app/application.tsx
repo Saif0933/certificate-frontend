@@ -5,6 +5,7 @@ import { useData, post, get, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
 import { demo } from "./demo";
 import { portalUrl } from "./registration-options";
+import { RegistrationForm, registrationFields } from "./registration-form";
 import { DemoCheckout } from "./demo-checkout";
 import { PaymentProof } from "./payment-proof";
 import { Sample } from "./samples";
@@ -400,6 +401,26 @@ export default function Application({ appId, user }: any) {
   const values = Object.fromEntries(
     (a?.applicationFieldResponses || []).map((x: any) => [x.key, x.value]),
   );
+  const submittedFields = a?.snapshot.registrationPath && registrationFields(a);
+  if (owner && submittedFields && a.status === "ACTION_REQUIRED") {
+    return (
+      <RegistrationForm
+        key={appId}
+        path={a.snapshot.registrationPath}
+        user={{
+          name: submittedFields["Applicant name"],
+          mobile: submittedFields["Mobile number"],
+          email: submittedFields["Email ID"],
+        }}
+        correction={{
+          id: appId,
+          revision: a.registrationRevision,
+          fields: submittedFields,
+          reason: a.applicationStatusHistorys.at(-1)?.remarks,
+        }}
+      />
+    );
+  }
   if (owner && a?.status === "PAYMENT_PENDING") {
     const payment = a.paymentOrder?.payments.find(
       (p: any) => p.paidAt && p.status === "PENDING",
@@ -458,7 +479,7 @@ export default function Application({ appId, user }: any) {
             </div>
           )}
           <p>
-            {a.number} · {label(a.status)} ·{" "}
+            Tracking number · {a.number} · {label(a.status)} ·{" "}
             {money(a.snapshot.fee + a.snapshot.tax)}
           </p>
           {demo && a.snapshot.registrationPath ? (
@@ -478,6 +499,20 @@ export default function Application({ appId, user }: any) {
                 Open official portal
               </a>
             </div>
+          ) : submittedFields ? (
+            <details>
+              <summary>Submitted registration details</summary>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                {Object.entries(submittedFields).map(([name, value]) =>
+                  value ? (
+                    <div key={name}>
+                      <dt className="font-semibold">{name}</dt>
+                      <dd>{String(value)}</dd>
+                    </div>
+                  ) : null,
+                )}
+              </dl>
+            </details>
           ) : owner && ["DRAFT", "ACTION_REQUIRED"].includes(a.status) ? (
             <Wizard key={appId} a={a} base={base} values={values} />
           ) : (

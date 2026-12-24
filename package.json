@@ -4,6 +4,7 @@
   "scripts": {
     "bootstrap": "tsx scripts/bootstrap.ts",
     "dev": "node scripts/dev.mjs",
+    "backend:local": "node scripts/backend-local.mjs",
     "build": "tsc --noEmit && next build --webpack",
     "start": "next start -p 3108",
     "api": "tsx api/server.ts",

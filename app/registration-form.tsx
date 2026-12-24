@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -37,8 +39,17 @@ import {
 } from "./registration-options";
 import districtList from "./districts.json";
 import styles from "./registration-form.module.css";
+import type { Prisma } from "@prisma/client";
+import type { registrationDetails } from "../api/registration-details";
 
 const districts: Record<string, string[]> = districtList;
+type Correction = {
+  id: string;
+  revision: number;
+  fields: Record<string, string>;
+  reason: string;
+};
+const SavedFields = createContext<Record<string, string>>({});
 const states = Object.keys(districts).sort();
 const categories = ["General", "OBC", "SC", "ST"];
 const organisations = [
@@ -55,6 +66,70 @@ const organisations = [
   "Others",
 ];
 const activities = ["Manufacturing", "Services", "Trading"];
+
+// Convert stored enum values and dates back to the labels used by the form.
+export function registrationFields(
+  application: Prisma.CertificateApplicationGetPayload<{
+    include: typeof registrationDetails;
+  }>,
+) {
+  const {
+    newRegistration: business,
+    uamMigration: migration,
+    assistedUam: assisted,
+  } = application;
+  const contact = business ?? migration ?? assisted;
+  if (!contact) return null;
+  const fields: Record<string, string> = {
+    "Applicant name": contact.applicantName,
+    "Email ID": contact.email ?? "",
+    "Mobile number": contact.mobile ?? "",
+    State: contact.state,
+  };
+  if (assisted)
+    fields["Udyam registration number"] = assisted.udyamRegistrationNumber;
+  if (migration) {
+    fields["UAM number"] = migration.uamNumber;
+    fields["Changes requested"] = migration.changesRequested ? "Yes" : "No";
+    fields["Requested updates"] = migration.requestedUpdates ?? "";
+  }
+  if (business) {
+    const option = (items: string[], key: string | null) =>
+      items.find(
+        (item) =>
+          item
+            .toUpperCase()
+            .replace("CO-OPERATIVE", "COOPERATIVE")
+            .replaceAll(" ", "_") === key,
+      ) ?? "";
+    Object.assign(fields, {
+      "Office address": business.officeAddress,
+      Pincode: business.pincode,
+      District: business.district,
+      "Social category": option(categories, business.socialCategory),
+      "Type of organisation": option(organisations, business.organisationType),
+      "Business name": business.businessName ?? "",
+      "Date of commencement of business": business.commencementDate
+        ? new Date(business.commencementDate)
+            .toISOString()
+            .slice(0, 10)
+            .split("-")
+            .reverse()
+            .join("/")
+        : "",
+      "Main business activity of enterprise": option(
+        activities,
+        business.mainActivity,
+      ),
+      "Additional details about business": business.additionalDetails ?? "",
+      Male: String(business.maleEmployees),
+      Female: String(business.femaleEmployees),
+      Other: String(business.otherEmployees),
+      Upload: business.uploadName,
+    });
+  }
+  return fields;
+}
 const limit = 300;
 const changeHint =
   "Please share the details to be updated on your Certificate.";
@@ -101,6 +176,7 @@ function Dropdown({
   onSelect?: (value: string) => void;
   optional?: boolean;
 }) {
+  const saved = useContext(SavedFields);
   return (
     <label>
       {name}
@@ -109,7 +185,7 @@ function Dropdown({
         name={name}
         required={!optional}
         disabled={!options.length}
-        defaultValue=""
+        defaultValue={options.includes(saved[name]) ? saved[name] : ""}
         onChange={(e) => onSelect?.(e.target.value)}
       >
         <option value="">{prompt}</option>
@@ -133,7 +209,8 @@ function StateField({ onSelect }: { onSelect?: (value: string) => void }) {
 }
 
 function Office() {
-  const [state, setState] = useState("");
+  const saved = useContext(SavedFields);
+  const [state, setState] = useState(saved.State ?? "");
   return (
     <Section title="Office location" icon={MapPin}>
       <div className={styles.three}>
@@ -143,6 +220,7 @@ function Office() {
           <input
             required
             name="Office address"
+            defaultValue={saved["Office address"]}
             autoComplete="street-address"
             pattern={".*\\S.*"}
             placeholder="Building, street and city"
@@ -154,6 +232,7 @@ function Office() {
           <input
             required
             name="Pincode"
+            defaultValue={saved.Pincode}
             autoComplete="postal-code"
             inputMode="numeric"
             maxLength={6}
@@ -175,7 +254,12 @@ function Office() {
 }
 
 function Employees() {
-  const [counts, setCounts] = useState(["", "", ""]);
+  const saved = useContext(SavedFields);
+  const [counts, setCounts] = useState([
+    saved.Male ?? "",
+    saved.Female ?? "",
+    saved.Other ?? "",
+  ]);
   const total = counts.reduce((sum, value) => sum + Number(value), 0);
   return (
     <Section title="Number of persons employed" icon={UsersRound}>
@@ -218,6 +302,7 @@ function validateDate(input: HTMLInputElement) {
 }
 
 function Business() {
+  const saved = useContext(SavedFields);
   const [fileName, setFileName] = useState("");
   return (
     <>
@@ -230,6 +315,7 @@ function Business() {
             Business name
             <input
               name="Business name"
+              defaultValue={saved["Business name"]}
               autoComplete="organization"
               placeholder="Enter business name"
             />
@@ -238,6 +324,7 @@ function Business() {
             Date of commencement of business
             <input
               name="Date of commencement of business"
+              defaultValue={saved["Date of commencement of business"]}
               placeholder="dd/mm/yyyy"
               maxLength={10}
               pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}"
@@ -255,6 +342,7 @@ function Business() {
             Additional details about business
             <textarea
               name="Additional details about business"
+              defaultValue={saved["Additional details about business"]}
               rows={3}
               placeholder="Describe your products or services"
             />
@@ -265,20 +353,21 @@ function Business() {
       <Section title="Supporting document" icon={FileCheck2}>
         <label>
           Upload
-          <Required />
+          {!saved.Upload && <Required />}
           <span className={styles.upload}>
             <UploadCloud size={26} aria-hidden />
             <span>
-              {fileName || "Choose a file"}
+              {fileName || saved.Upload || "Choose a file"}
               <small>
-                {fileName
+                {fileName || saved.Upload
                   ? "Choose another file to replace it"
                   : "No file chosen"}
               </small>
             </span>
             <input
-              required
+              required={!saved.Upload}
               name="Upload"
+              accept=".pdf,.png,.jpg,.jpeg"
               aria-label="Upload"
               type="file"
               onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
@@ -291,8 +380,9 @@ function Business() {
 }
 
 function Migration() {
-  const [answer, setAnswer] = useState("");
-  const [details, setDetails] = useState("");
+  const saved = useContext(SavedFields);
+  const [answer, setAnswer] = useState(saved["Changes requested"] ?? "");
+  const [details, setDetails] = useState(saved["Requested updates"] ?? "");
   const [overflow, setOverflow] = useState(false);
   const count = details.match(/\S+/g)?.length ?? 0;
 
@@ -305,6 +395,7 @@ function Migration() {
           <input
             required
             name="UAM number"
+            defaultValue={saved["UAM number"]}
             pattern={".*\\S.*"}
             placeholder="Enter your UAM number"
           />
@@ -417,7 +508,7 @@ function Agreement({ live }: { live: boolean }) {
         </p>
         <p>
           {live
-            ? "Continuing to payment submits your details and selected document to Udyamseva for private assistance. Administrators can review this information and your payment screenshot."
+            ? "Submitting this form sends your details and selected document to Udyamseva for private assistance. Administrators can review this information and your payment screenshot."
             : "The form details and selected document stay on this page. Test payments and test screenshots are saved in your browser."}{" "}
           Opening the official portal does not transfer them. You must complete
           registration separately on the government website.
@@ -436,6 +527,7 @@ function ApplicantDetails({
   assisted: boolean;
   user: Contact;
 }) {
+  const saved = useContext(SavedFields);
   const applicant = (
     <label>
       Applicant name
@@ -502,6 +594,7 @@ function ApplicantDetails({
             <Required />
             <input
               name="Udyam registration number"
+              defaultValue={saved["Udyam registration number"]}
               required
               autoCapitalize="characters"
               spellCheck={false}
@@ -537,9 +630,11 @@ function ApplicantDetails({
 export function RegistrationForm({
   path,
   user,
+  correction,
 }: {
   path: RegistrationPath;
   user: Contact;
+  correction?: Correction;
 }) {
   // Dependent fields and local review require the browser event handlers.
   const [ready, setReady] = useState(false);
@@ -551,7 +646,7 @@ export function RegistrationForm({
   const [review, setReview] = useState<[string, string][] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const services = useData(demo ? "" : "/services");
+  const services = useData(demo || correction ? "" : "/services");
   const service = services.data?.find(
     (s: { registrationPath: RegistrationKind | null }) =>
       s.registrationPath && registrationPaths[s.registrationPath] === path,
@@ -559,7 +654,7 @@ export function RegistrationForm({
   const canPay = demo || !!service;
 
   async function checkout() {
-    if (!canPay || busy || !review || !form.current) return;
+    if ((!canPay && !correction) || busy || !review || !form.current) return;
     const data = new FormData(form.current);
     setBusy(true);
     await run(async () => {
@@ -567,10 +662,14 @@ export function RegistrationForm({
       let body: FormData | undefined;
       if (!demo) {
         body = new FormData();
-        body.set("requestId", request.current);
-        body.set("serviceId", service.id);
-        body.set("registrationPath", service.registrationPath);
-        body.set("amount", String(service.fee + service.tax));
+        if (correction) {
+          body.set("revision", String(correction.revision));
+        } else {
+          body.set("requestId", request.current);
+          body.set("serviceId", service.id);
+          body.set("registrationPath", service.registrationPath);
+          body.set("amount", String(service.fee + service.tax));
+        }
         body.set(
           "fields",
           JSON.stringify({
@@ -579,10 +678,14 @@ export function RegistrationForm({
           }),
         );
         const file = data.get("Upload");
-        if (file instanceof File) body.set("file", file);
+        if (file instanceof File && file.name) body.set("file", file);
       }
       const application = await post(
-        demo ? "/applications" : "/registrations",
+        correction
+          ? "/registrations/" + correction.id + "/correct"
+          : demo
+            ? "/applications"
+            : "/registrations",
         body ?? {
           registrationPath: path,
           requestId: request.current,
@@ -599,7 +702,9 @@ export function RegistrationForm({
       new FormData(e.currentTarget),
       ([key, value]): [string, string] => [
         key,
-        typeof value === "string" ? value.trim() : value.name,
+        typeof value === "string"
+          ? value.trim()
+          : value.name || correction?.fields.Upload || "",
       ],
     );
     setReview(fields.filter(([key, value]) => key !== "terms" && value));
@@ -619,23 +724,29 @@ export function RegistrationForm({
               {title}
             </h1>
             <p>
-              {review ? "Check your details before continuing." : description}
+              {correction
+                ? "Correction requested · " + correction.reason
+                : review
+                  ? "Check your details before continuing."
+                  : description}
             </p>
           </div>
           <form ref={form} hidden={!!review} method="post" onSubmit={preview}>
             <fieldset disabled={!ready} className="min-w-0">
-              <ApplicantDetails
-                user={user}
-                assisted={path === "/assisted-uam"}
-              />
-              {path === "/uam-migration" && <Migration />}
-              {path === "/new-registration" && <Business />}
-              <div className={styles.bottom}>
-                <Agreement live={!!service} />
-                <button type="submit">
-                  Review details <ArrowRight size={18} aria-hidden />
-                </button>
-              </div>
+              <SavedFields.Provider value={correction?.fields ?? {}}>
+                <ApplicantDetails
+                  user={user}
+                  assisted={path === "/assisted-uam"}
+                />
+                {path === "/uam-migration" && <Migration />}
+                {path === "/new-registration" && <Business />}
+                <div className={styles.bottom}>
+                  <Agreement live={!!service || !!correction} />
+                  <button type="submit">
+                    Review details <ArrowRight size={18} aria-hidden />
+                  </button>
+                </div>
+              </SavedFields.Provider>
             </fieldset>
           </form>
           {review && (
@@ -680,17 +791,25 @@ export function RegistrationForm({
                   <PencilLine size={17} aria-hidden />
                   Edit details
                 </button>
-                <a
-                  href={portal}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={canPay ? styles.freeLink : "btn"}
-                >
-                  Open official portal <ArrowUpRight size={16} aria-hidden />
-                </a>
-                {canPay && (
+                {!correction && (
+                  <a
+                    href={portal}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={canPay ? styles.freeLink : "btn"}
+                  >
+                    Open official portal <ArrowUpRight size={16} aria-hidden />
+                  </a>
+                )}
+                {(canPay || correction) && (
                   <button type="button" disabled={busy} onClick={checkout}>
-                    {busy ? "Opening payment…" : "Continue to payment"}{" "}
+                    {correction
+                      ? busy
+                        ? "Submitting…"
+                        : "Submit corrections"
+                      : busy
+                        ? "Opening payment…"
+                        : "Continue to payment"}{" "}
                     <ArrowRight size={18} aria-hidden />
                   </button>
                 )}
@@ -699,9 +818,11 @@ export function RegistrationForm({
           )}
           <p className={styles.note}>
             <LockKeyhole size={16} aria-hidden />
-            {service
-              ? "Only continue to payment if you want to submit these details for private assistance."
-              : "Your details stay on this page."}{" "}
+            {correction
+              ? "Submit your changes for review. No additional payment is required."
+              : service
+                ? "Only continue to payment if you want to submit these details for private assistance."
+                : "Your details stay on this page."}{" "}
             Enter them separately on the official portal to complete
             registration.
           </p>

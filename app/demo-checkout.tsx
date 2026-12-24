@@ -178,7 +178,9 @@ export function DemoCheckout({ application, base }: CheckoutProps) {
       >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-violet-50 p-4">
           <div>
-            <p className="text-sm text-slate-600">{application.number}</p>
+            <p className="text-sm text-slate-600">
+              Tracking number · {application.number}
+            </p>
             <strong>{name}</strong>
           </div>
           <div>

@@ -282,33 +282,18 @@ const copy: Record<string, string> = {
   about:
     "Udyamseva helps applicants submit evidence, arrange verification by phone and access certificates issued by participating organizations. The issuing organization decides eligibility.",
   privacy:
-    "We use account and application details to contact you, verify eligibility, process transactions and deliver certificates. Assigned staff can review your evidence. Public verification shows certificate details without your name or documents. Contact support to request access, correction or deletion.",
+    "We use account and application details to contact you, verify eligibility, process transactions and deliver certificates. Assigned staff can review your evidence. Public verification shows certificate details without your name or documents. Contact us to request access, correction or deletion.",
   terms:
     "Submit accurate information and only documents you have permission to share. Approval depends on verification by the issuer. Keep login and verification codes private.",
   refunds:
-    "You can cancel before payment is enabled. A rejected paid application qualifies for a full refund to the original payment method. Contact support with your application number for assistance.",
+    "You can cancel before payment is enabled. A rejected paid application qualifies for a full refund to the original payment method. Contact us with your application number for assistance.",
 };
 export function Info({ page }: any) {
   const q = useData("/content");
   return (
     <section className="wrap narrow stack">
       <h1 className="capitalize">{page}</h1>
-      {copy[page] ? (
-        <p className="whitespace-pre-line">{q.data?.[page] || copy[page]}</p>
-      ) : (
-        <>
-          <p>
-            {q.data?.contact ||
-              "Sign in to open a support ticket and track replies."}
-          </p>
-          {q.data?.email && (
-            <a href={"mailto:" + q.data.email}>{q.data.email}</a>
-          )}
-          <a className="btn" href="/dashboard/support">
-            Help and support
-          </a>
-        </>
-      )}
+      <p className="whitespace-pre-line">{q.data?.[page] || copy[page]}</p>
     </section>
   );
 }

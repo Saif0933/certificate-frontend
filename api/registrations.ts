@@ -1,13 +1,15 @@
 import {
   BusinessActivity,
   OrganisationType,
+  Prisma,
   RegistrationPath,
   SocialCategory,
 } from "@prisma/client";
 import { z } from "zod";
 import districts from "../app/districts.json";
 import { registrationPaths } from "../shared/registration";
-import { check, db, id, random, route, str } from "./core";
+import { audit, check, db, id, notify, random, route, str } from "./core";
+import { lock, move } from "./applications";
 import { scan, upload } from "./storage";
 
 const checkout = z.object({
@@ -34,7 +36,29 @@ const date = z
   .pipe(z.string().date())
   .transform((s) => new Date(s));
 
-async function registration(
+function parseFields(raw: string) {
+  let values: unknown;
+  try {
+    values = JSON.parse(raw);
+  } catch {
+    check(false, "Invalid form data.", 400);
+  }
+  const fields = z
+    .record(z.string(), z.string().trim().max(12000))
+    .parse(values);
+  check(fields.terms === "yes", "Agree to the terms before checkout.", 400);
+  return fields;
+}
+
+function applicant(fields: Record<string, string>) {
+  return {
+    name: fields["Applicant name"],
+    mobile: fields["Mobile number"] ?? "",
+    email: fields["Email ID"] ?? "",
+  };
+}
+
+function registration(
   kind: RegistrationPath,
   fields: Record<string, string>,
   file?: Express.Multer.File,
@@ -52,8 +76,8 @@ async function registration(
       assistedUam: {
         create: {
           ...common,
-          mobile: mobile.optional().parse(fields["Mobile number"]),
-          email: email.optional().parse(fields["Email ID"]),
+          mobile: mobile.optional().parse(fields["Mobile number"]) ?? null,
+          email: email.optional().parse(fields["Email ID"]) ?? null,
           udyamRegistrationNumber: z
             .string()
             .regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/)
@@ -107,32 +131,32 @@ async function registration(
     organisationType: choice
       .pipe(z.nativeEnum(OrganisationType))
       .parse(fields["Type of organisation"]),
-    businessName: str.optional().parse(fields["Business name"]),
-    commencementDate: date
-      .optional()
-      .parse(fields["Date of commencement of business"]),
-    mainActivity: choice
-      .pipe(z.nativeEnum(BusinessActivity))
-      .optional()
-      .parse(fields["Main business activity of enterprise"]),
-    additionalDetails: str
-      .max(12000)
-      .optional()
-      .parse(fields["Additional details about business"]),
+    businessName: str.optional().parse(fields["Business name"]) ?? null,
+    commencementDate:
+      date.optional().parse(fields["Date of commencement of business"]) ?? null,
+    mainActivity:
+      choice
+        .pipe(z.nativeEnum(BusinessActivity))
+        .optional()
+        .parse(fields["Main business activity of enterprise"]) ?? null,
+    additionalDetails:
+      str
+        .max(12000)
+        .optional()
+        .parse(fields["Additional details about business"]) ?? null,
     maleEmployees: count.parse(fields.Male),
     femaleEmployees: count.parse(fields.Female),
     otherEmployees: count.parse(fields.Other),
   };
+  return { business };
+}
+
+async function uploadFields(file?: Express.Multer.File) {
   const document = await scan(file, "document");
   return {
-    newRegistration: {
-      create: {
-        ...business,
-        uploadName: document.originalname,
-        uploadMimeType: document.mimetype,
-        uploadData: new Uint8Array(document.buffer),
-      },
-    },
+    uploadName: document.originalname,
+    uploadMimeType: document.mimetype,
+    uploadData: new Uint8Array(document.buffer),
   };
 }
 
@@ -150,13 +174,15 @@ route(
       fields: raw,
     } = checkout.parse(req.body);
     const userId = user.id;
-    const existing = await db.certificateApplication.findUnique({
-      where: { userId_requestId: { userId, requestId } },
-      select: { id: true, serviceId: true },
-    });
+    const findExisting = () =>
+      db.certificateApplication.findUnique({
+        where: { userId_requestId: { userId, requestId } },
+        select: { id: true, serviceId: true, number: true },
+      });
+    const existing = await findExisting();
     if (existing) {
       check(existing.serviceId === serviceId, "Checkout service changed.", 409);
-      return { id: existing.id };
+      return { id: existing.id, number: existing.number };
     }
     const service = await db.certificateService.findFirstOrThrow({
       where: { id: serviceId, registrationPath, active: true },
@@ -167,46 +193,140 @@ route(
       "The fee changed. Reload the form and review the amount.",
       400,
     );
-    let values: unknown;
-    try {
-      values = JSON.parse(raw);
-    } catch {
-      check(false, "Invalid form data.", 400);
-    }
-    const fields = z
-      .record(z.string(), z.string().trim().max(12000))
-      .parse(values);
-    check(fields.terms === "yes", "Agree to the terms before checkout.", 400);
-    const details = await registration(registrationPath, fields, req.file);
+    const fields = parseFields(raw);
+    const parsed = registration(registrationPath, fields, req.file);
+    const details = parsed.business
+      ? {
+          newRegistration: {
+            create: { ...parsed.business, ...(await uploadFields(req.file)) },
+          },
+        }
+      : parsed;
     const status = "PAYMENT_PENDING";
-    return db.certificateApplication.create({
-      data: {
-        userId,
-        serviceId,
-        requestId,
-        number: "APP-" + random().slice(0, 18).toUpperCase(),
-        status,
-        submitted: new Date(),
-        snapshot: {
-          ...service,
-          registrationPath: registrationPaths[registrationPath],
-          certificateFormFields: [],
-          applicant: {
-            name: fields["Applicant name"],
-            mobile: fields["Mobile number"] ?? "",
-            email: fields["Email ID"] ?? "",
-          },
-        },
-        ...details,
-        applicationStatusHistorys: {
-          create: {
-            actor: userId,
+    try {
+      return await db.$transaction(async (t) => {
+        const created = await t.certificateApplication.create({
+          data: {
+            userId,
+            serviceId,
+            requestId,
+            number: "APP-" + random().slice(0, 18).toUpperCase(),
             status,
-            remarks: "Submitted for private assistance",
+            submitted: new Date(),
+            snapshot: {
+              ...service,
+              registrationPath: registrationPaths[registrationPath],
+              certificateFormFields: [],
+              applicant: applicant(fields),
+            },
+            ...details,
+            applicationStatusHistorys: {
+              create: {
+                actor: userId,
+                status,
+                remarks: "Submitted for private assistance",
+              },
+            },
           },
+          select: { id: true, number: true },
+        });
+        await audit(t, userId, "submitted registration", created.id);
+        await notify(
+          t,
+          userId,
+          "Application received · Tracking number " + created.number,
+        );
+        return created;
+      });
+    } catch (error) {
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== "P2002"
+      )
+        throw error;
+      const retry = await findExisting();
+      if (retry?.serviceId !== serviceId) throw error;
+      return { id: retry.id, number: retry.number };
+    }
+  },
+  upload,
+);
+
+route(
+  "post",
+  "/registrations/:id/correct",
+  "member",
+  async (req, user) => {
+    check(user.role === "USER");
+    const applicationId = id.parse(req.params.id);
+    const { revision, fields: raw } = z
+      .object({
+        revision: z
+          .string()
+          .regex(/^\d{1,9}$/)
+          .transform(Number),
+        fields: z.string(),
+      })
+      .parse(req.body);
+    const where = { id: applicationId, userId: user.id };
+    const current = await db.certificateApplication.findFirstOrThrow({
+      where,
+      select: { snapshot: true, status: true, registrationRevision: true },
+    });
+    const snapshot = current.snapshot as Prisma.JsonObject;
+    const kind = z
+      .nativeEnum(RegistrationPath)
+      .options.find((k) => registrationPaths[k] === snapshot.registrationPath);
+    check(
+      kind &&
+        current.status === "ACTION_REQUIRED" &&
+        current.registrationRevision === revision,
+      "Refresh the application before editing.",
+      409,
+    );
+    const fields = parseFields(raw);
+    const parsed = registration(kind, fields, req.file);
+    const changes = parsed.business
+      ? {
+          newRegistration: {
+            update: {
+              ...parsed.business,
+              ...(req.file ? await uploadFields(req.file) : {}),
+            },
+          },
+        }
+      : parsed.assistedUam
+        ? { assistedUam: { update: parsed.assistedUam.create } }
+        : { uamMigration: { update: parsed.uamMigration.create } };
+    return db.$transaction(async (t) => {
+      await lock(t, applicationId);
+      const app = await t.certificateApplication.findFirstOrThrow({
+        where,
+        include: { paymentOrder: { select: { status: true } } },
+      });
+      check(
+        app.status === "ACTION_REQUIRED" &&
+          app.registrationRevision === revision &&
+          app.paymentOrder?.status === "SUCCESS",
+        "Application changed. Refresh before submitting.",
+        409,
+      );
+      await t.certificateApplication.update({
+        where: { id: applicationId },
+        data: {
+          ...changes,
+          registrationRevision: { increment: 1 },
+          snapshot: { ...snapshot, applicant: applicant(fields) },
         },
-      },
-      select: { id: true },
+      });
+      await move(
+        t,
+        app,
+        "PAID_PENDING_APPROVAL",
+        user.id,
+        "Registration details corrected",
+      );
+      return { id: app.id, number: app.number };
     });
   },
   upload,

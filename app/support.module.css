@@ -47,7 +47,6 @@
   gap: clamp(14px, 1.6vw, 24px);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.help,
 .cards a {
   display: flex;
   padding: clamp(20px, 2vw, 30px);
@@ -56,38 +55,8 @@
   border: 1px solid var(--line);
   box-shadow: 0 5px 18px #40106809;
 }
-.help {
-  align-items: center;
-  gap: 20px;
-  background: linear-gradient(115deg, #351465, #6224b8);
-  color: white;
-  border-color: transparent;
-}
-.help h2 {
-  justify-content: flex-start;
-  text-align: left;
-  font-size: clamp(20px, 1.75vw, 26px);
-  margin: 0;
-}
-.help h2::before,
-.help h2::after,
 .heading h2::after {
   display: none;
-}
-.help > svg {
-  flex: none;
-  color: var(--yellow);
-}
-.help a {
-  flex: none;
-  margin-left: auto;
-  min-height: 44px;
-  background: var(--yellow);
-  color: var(--ink);
-  border-color: transparent;
-}
-.help p {
-  margin-top: 6px;
 }
 .heading {
   margin-bottom: 16px;
@@ -144,14 +113,6 @@
   font-size: 14px;
 }
 @media (max-width: 720px) {
-  .help {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-  }
-  .help a {
-    margin-left: 0;
-  }
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -169,10 +130,6 @@
   }
 }
 @media (max-width: 410px) {
-  .help a {
-    width: 100%;
-    padding-inline: 10px;
-  }
   .cards a {
     display: block;
   }

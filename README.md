@@ -10,6 +10,16 @@ Development and production builds currently use the browser demo by default. Run
 
 The login dialog opens on arrival. Choose **Fill demo details** or enter `demo@example.com` and `DemoPass1234`, then select **Login**. This sample profile and its test activity stay in the current tab. The demo login is unavailable in backend mode. For a separate profile, create an account with fictional details and a unique test password, then sign in using the same email and password to continue to the requested service. The browser remembers accounts, applications and simulated payments for that site. Sign-in sessions are per tab. Clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
 
+## Local registration backend
+
+With Node 22, the project dependencies, Docker Desktop and a development `.env` containing `POSTGRES_PASSWORD`, `JWT_SECRET`, `MFA_KEY` and `MAIL_FROM`, run `npm run backend:local`. Open [the local registration portal](http://localhost:3118). Use a new account and fictional details. Browser demo accounts are separate.
+
+The launcher starts the `udyamseva-check` Compose project, uses PostgreSQL on 55438 and Redis on 56388, deploys migrations, seeds three registration services, builds Next.js in API mode and starts the API on 4108 and the email worker. Wait for ClamAV to finish loading before uploading a document. Verification messages go to [Mailpit](http://localhost:58025). The launcher disables live payment credentials and certificate issuance. It does not start object storage for the separate generic certificate workflow.
+
+The opt-in development seed `IMPORT_REGISTRATIONS=yes` adds missing checkout services at ₹499 each without changing existing assignments or prices. The live catalogue remains admin-managed. The browser demo on port 3108 remains available with `npm run dev`. Rebuild before switching the mode of a production build.
+
+For a browser check against the local backend, set `BACKEND_E2E=1` and `ORIGIN=http://localhost:3118` in a separate terminal and run `npm run e2e -- backend-registration.spec.ts`. This creates a synthetic account and three applications. Stop the launcher with Ctrl+C. Stop its containers with `docker compose -p udyamseva-check -f compose.yaml -f compose.local.yaml stop`. Database volumes persist.
+
 ## Local use with the backend
 
 Set `NEXT_PUBLIC_STATIC_DEMO=false` before starting development or building the web app for backend use. Rebuild and redeploy when changing modes. The following backend setup applies only in that mode.

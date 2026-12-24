@@ -1,0 +1,226 @@
+.screen {
+  background: linear-gradient(135deg, #faf9ff, #eee8ff);
+  padding: clamp(26px, 5vw, 74px) 5%;
+  min-height: 75vh;
+  display: grid;
+  place-items: center;
+}
+.card {
+  width: min(100%, 1000px);
+  display: grid;
+  grid-template-columns: 45% 55%;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px #33146a16;
+  background: white;
+}
+.info,
+.form {
+  padding: clamp(26px, 4vw, 56px);
+  min-width: 0;
+}
+.info {
+  color: white;
+  background:
+    radial-gradient(ellipse at 95% 110%, #9555fd, transparent 52%),
+    linear-gradient(145deg, #26104c, #5520a8);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.info::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 130%;
+  aspect-ratio: 1;
+  bottom: -85%;
+  left: 10%;
+  mask-image: radial-gradient(circle, black 38%, transparent 70%);
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 11px,
+    #ffffff25 12px 13px
+  );
+}
+.info h1,
+.card h2 {
+  text-transform: uppercase;
+}
+.info h1 {
+  font-size: clamp(28px, 3vw, 42px);
+}
+.info > p {
+  margin: 10px 0 44px;
+  color: #ede4ff;
+  font-size: 18px;
+}
+.detail {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+.detail > svg {
+  width: 46px;
+  height: 46px;
+  padding: 11px;
+  color: var(--yellow);
+  background: #ffffff17;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  flex: none;
+}
+.card h2 {
+  display: block;
+  text-align: left;
+  margin: 0;
+}
+.card h2::before,
+.card h2::after {
+  display: none;
+}
+.detail h2 {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #ffdc66;
+  margin-bottom: 6px;
+}
+.detail a:hover {
+  text-decoration: underline;
+}
+.form {
+  display: grid;
+  gap: 18px;
+}
+.form h2 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+.form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.form span {
+  position: relative;
+}
+.form span svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #78678e;
+}
+.form input {
+  border: 1px solid #dcd4e9;
+  border-radius: 10px;
+  padding: 12px 12px 12px 42px;
+  font-size: 16px;
+}
+.form input:focus {
+  outline: 3px solid #6529c918;
+  border-color: var(--purple);
+}
+.form button {
+  min-height: 48px;
+  border-radius: 10px;
+}
+.form [role="status"] {
+  color: #126442;
+}
+.form [role="alert"] {
+  color: #a41d32;
+}
+.floating {
+  position: sticky;
+  z-index: 3;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: clamp(12px, 2vw, 32px);
+  height: 0;
+  align-content: end;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 12px;
+}
+.floating a {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 5px 18px #26104c36;
+  color: white;
+}
+.whatsapp {
+  background: linear-gradient(145deg, #25d366, #008d52);
+}
+.call {
+  background: linear-gradient(145deg, #9056fc, #4915a2);
+}
+.floating a:focus-visible {
+  outline: 3px solid #ffcf32;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floating a {
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .floating a:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 7px 20px #26104c52;
+  }
+}
+@media (max-width: 760px) {
+  .card {
+    grid-template-columns: 100%;
+    max-width: 520px;
+    border-radius: 18px;
+  }
+  .info,
+  .form {
+    padding: 24px 20px;
+  }
+  .info > p {
+    margin: 6px 0 22px;
+    font-size: 16px;
+  }
+  .detail {
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .detail > svg {
+    width: 38px;
+    height: 38px;
+    padding: 8px;
+  }
+  .detail h2 {
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .info::after {
+    bottom: -146px;
+    left: calc(100% - 155px);
+    width: 330px;
+  }
+  .form {
+    gap: 14px;
+  }
+  .form h2 {
+    font-size: 21px;
+  }
+  .floating {
+    gap: 8px;
+    margin-right: 10px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .floating a {
+    width: 46px;
+    height: 46px;
+  }
+}

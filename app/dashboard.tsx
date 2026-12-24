@@ -264,7 +264,6 @@ export default function Dashboard({ page, user, appId }: any) {
     ...(user.role === "SUPER_ADMIN" ? ["settings"] : []),
     "notifications",
     "profile",
-    "support",
   ];
   const q = useData(records.includes(page) && !appId ? "/applications" : "");
   return (
@@ -292,6 +291,7 @@ export default function Dashboard({ page, user, appId }: any) {
               : label(k)}
           </a>
         ))}
+        <a href="/contact">Contact Us</a>
         <button onClick={logout}>Log out</button>
       </aside>
       <div className="stack">
@@ -299,16 +299,7 @@ export default function Dashboard({ page, user, appId }: any) {
           <Application {...{ user, appId }} />
         ) : (
           <>
-            {page === "support" ? (
-              <div className="actions justify-between">
-                <h1>Support</h1>
-                <a className="btn outlineBtn" href="/support/updates">
-                  View all updates
-                </a>
-              </div>
-            ) : (
-              <h1>{label(page)}</h1>
-            )}
+            <h1>{label(page)}</h1>
             {records.includes(page) ? (
               <Load query={q}>
                 {demo &&

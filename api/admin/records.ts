@@ -1,3 +1,4 @@
+import { registrationDetails } from "../registration-details";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { audit, db, id, profile, route } from "../core";
@@ -245,13 +246,6 @@ const frozen = z.object({
     .array(z.object({ key: z.string(), label: z.string() }))
     .optional(),
 });
-const contact = {
-  applicantName: true,
-  email: true,
-  mobile: true,
-  state: true,
-  termsAcceptedAt: true,
-} as const;
 route(
   "get",
   "/admin/records/users/:id",
@@ -280,36 +274,7 @@ route(
             status: true,
             snapshot: true,
             service: { select: { name: true } },
-            newRegistration: {
-              select: {
-                ...contact,
-                officeAddress: true,
-                pincode: true,
-                district: true,
-                socialCategory: true,
-                organisationType: true,
-                businessName: true,
-                commencementDate: true,
-                mainActivity: true,
-                additionalDetails: true,
-                maleEmployees: true,
-                femaleEmployees: true,
-                otherEmployees: true,
-                uploadName: true,
-                uploadMimeType: true,
-              },
-            },
-            assistedUam: {
-              select: { ...contact, udyamRegistrationNumber: true },
-            },
-            uamMigration: {
-              select: {
-                ...contact,
-                uamNumber: true,
-                changesRequested: true,
-                requestedUpdates: true,
-              },
-            },
+            ...registrationDetails,
             applicationFieldResponses: { select: { key: true, value: true } },
             applicationDocuments: { select: { id: true, name: true } },
             paymentOrder: { select: order },

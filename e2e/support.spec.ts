@@ -11,19 +11,19 @@ async function checkLayout(page: Page) {
   await logo.locator("img").evaluate((img: HTMLImageElement) => img.decode());
   expect((await logo.boundingBox())!.height).toBeLessThan(48);
   expect(
-    (await header.getByRole("link", { name: "Dashboard" }).boundingBox())!
+    (await header.getByRole("button", { name: "Logout" }).boundingBox())!
       .height,
   ).toBeLessThan(48);
 }
 
 for (const width of [320, 768, 1024, 1440]) {
-  test("Support and What's New at " + width, async ({ page }) => {
+  test("Contact and What's New at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 768 ? 320 : 850 });
     await signIn(page);
     await checkLayout(page);
     const main = page.getByRole("main");
     const all = main.getByRole("link", { name: "View all updates" });
-    await expect(all).toHaveAttribute("href", "/support/updates");
+    await expect(all).toHaveAttribute("href", "/updates");
     const menu = page.getByRole("navigation", { name: "Main" });
     if (width <= 960) {
       const toggle = page.getByRole("button", { name: "Toggle menu" });
@@ -32,7 +32,7 @@ for (const width of [320, 768, 1024, 1440]) {
       await expect(menu.getByRole("link")).toHaveText([
         "Home",
         "Registration",
-        "Quick Services",
+        "Contact Us",
         "How It Works",
         "FAQs",
       ]);
@@ -40,20 +40,19 @@ for (const width of [320, 768, 1024, 1440]) {
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(menu).toBeHidden();
-      await page
-        .getByRole("contentinfo")
-        .getByRole("link", { name: "Support", exact: true })
-        .click();
-    } else {
-      await menu.getByRole("link", { name: "Support" }).click();
+      await toggle.click();
     }
-    await expect(page).toHaveURL(/\/support$/);
+    await menu.getByRole("link", { name: "Contact Us" }).click();
+    await expect(page).toHaveURL("/contact");
     await expect(
-      main.getByRole("heading", { name: "Udyamseva support" }),
+      main.getByRole("heading", { name: "Get in touch" }),
     ).toBeVisible();
-    await expect(page.getByText(/MSME help desk/i)).toHaveCount(0);
-    await expect(page.locator('a[href*="champions.gov.in"]')).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: /info@dummy.in/ }),
+    ).toHaveAttribute("href", "mailto:info@dummy.in");
+    await expect(main.getByRole("button", { name: "Send" })).toBeVisible();
     await checkLayout(page);
+    await page.goto("/");
     await all.click();
     await expect(
       main.getByRole("heading", { level: 1, name: "What’s New" }),
@@ -68,23 +67,19 @@ for (const width of [320, 768, 1024, 1440]) {
     );
     expect(new Set(positions).size).toBe(width <= 720 ? 1 : 2);
     const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-    await crumbs.getByRole("link", { name: "Support" }).click();
-    await main.getByRole("link", { name: "Support tickets" }).click();
-    await expect(main.getByLabel("Subject")).toBeVisible();
-    await checkLayout(page);
-    await all.click();
+
     await crumbs.getByRole("link", { name: "Home" }).click();
     await expect(page).toHaveURL("/");
   });
 }
 
-test("Guest header shows Support only on desktop", async ({ page }) => {
+test("Guest header offers Contact Us at all sizes", async ({ page }) => {
   await page.goto("/login");
   await page.locator("#login-email").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const header = page.getByRole("banner");
   const login = header.getByRole("link", { name: "Login" });
-  const support = header.locator('a[href="/support"]');
+  const contact = header.locator('a[href="/contact"]');
   const toggle = header.getByRole("button", { name: "Toggle menu" });
   for (const width of [280, 295, 320, 375, 443, 768, 960, 961, 1280, 1920]) {
     await page.setViewportSize({ width, height: 766 });
@@ -96,11 +91,11 @@ test("Guest header shows Support only on desktop", async ({ page }) => {
     if (width <= 960) {
       await toggle.click();
       await expect(header.getByRole("link", { name: "FAQs" })).toBeVisible();
-      await expect(support).toHaveCount(0);
+      await expect(contact).toBeVisible();
       await toggle.click();
     } else {
-      await expect(support).toBeVisible();
-      expect((await support.boundingBox())!.height).toBeLessThan(50);
+      await expect(contact).toBeVisible();
+      expect((await contact.boundingBox())!.height).toBeLessThan(50);
     }
   }
 });

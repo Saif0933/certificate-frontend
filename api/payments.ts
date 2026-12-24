@@ -43,6 +43,16 @@ async function gateway(
   check(r.ok, "Gateway unavailable", 502);
   return (await r.json()) as any;
 }
+function checkoutKey() {
+  check(
+    process.env.RAZORPAY_ID &&
+      process.env.RAZORPAY_SECRET &&
+      process.env.RAZORPAY_WEBHOOK_SECRET,
+    "Online payment is unavailable. Your application is saved. Please try again later.",
+    503,
+  );
+  return process.env.RAZORPAY_ID;
+}
 route("post", "/applications/:id/order", "member", async (q, u) =>
   db.$transaction(
     async (t) => {
@@ -70,9 +80,9 @@ route("post", "/applications/:id/order", "member", async (q, u) =>
           "Payment already received. Refresh to upload the screenshot.",
           409,
         );
-        return { ...order, key: config("RAZORPAY_ID") };
+        return { ...order, key: checkoutKey() };
       }
-      const key = config("RAZORPAY_ID");
+      const key = checkoutKey();
       const order = await gateway("orders", {
         amount,
         currency: "INR",

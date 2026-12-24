@@ -4,6 +4,11 @@ import { PrismaClient } from "@prisma/client";
 import argon from "argon2";
 import { Secret } from "otpauth";
 import { readFileSync } from "node:fs";
+import {
+  registrationPaths,
+  type RegistrationKind,
+} from "../shared/registration";
+import { forms } from "../app/registration-options";
 const db = new PrismaClient();
 async function seed() {
   for (const name of ["USER", "ADMIN", "SUPER_ADMIN", "SUPPORT_EXECUTIVE"]) {
@@ -109,6 +114,52 @@ async function seed() {
         },
       });
     }
+  }
+  if (
+    process.env.IMPORT_REGISTRATIONS === "yes" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    await db.$transaction(async (tx) => {
+      const category = await tx.certificateCategory.upsert({
+        where: { name: "Udyam assistance" },
+        create: { name: "Udyam assistance" },
+        update: {},
+      });
+      const issuer = "Development only";
+      const title = "Udyam assistance preview";
+      const template =
+        (await tx.certificateTemplate.findFirst({
+          where: { issuer, title },
+        })) ??
+        (await tx.certificateTemplate.create({
+          data: { issuer, title, signatory: "Preview", fields: [] },
+        }));
+      for (const registrationPath of Object.keys(
+        registrationPaths,
+      ) as RegistrationKind[]) {
+        const path = registrationPaths[registrationPath];
+        const form = forms[path];
+        await tx.certificateService.upsert({
+          where: { registrationPath },
+          update: {},
+          create: {
+            registrationPath,
+            code: path.slice(1),
+            name: form.title,
+            description: form.description,
+            categoryId: category.id,
+            templateId: template.id,
+            fee: 49900,
+            tax: 0,
+            active: true,
+            thumbnail: "",
+            eligibility: "Development accounts",
+            instructions: "Use fictional details for test applications.",
+            processing: "Subject to review",
+          },
+        });
+      }
+    });
   }
 }
 seed().finally(() => db.$disconnect());

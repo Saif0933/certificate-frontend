@@ -266,6 +266,24 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       }
     }
   }
+  if (url === "/applications/track") {
+    const number = data.number.trim().toUpperCase();
+    const match = applications.find((a: any) => a.number === number);
+    if (!match) return { application: null };
+    const payment = match.paymentOrder?.payments.find(
+      (p: any) => p.status === "PENDING" && p.paidAt,
+    );
+    return {
+      application: {
+        id: match.id,
+        number,
+        name: match.snapshot.name,
+        status: match.status,
+        submitted: match.submitted,
+        proofSubmitted: payment ? !!payment.proof : null,
+      },
+    };
+  }
   if (url === "/applications") {
     if (!data) return applications;
     const path: string = data.registrationPath ?? "";

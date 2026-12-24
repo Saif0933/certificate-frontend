@@ -202,6 +202,8 @@ model CertificateApplication {
   number                    String                     @unique
   /// Reuse the same checkout request ID on retries by this account.
   requestId                 String?
+  /// Incremented only when the applicant resubmits a requested correction.
+  registrationRevision      Int                        @default(0)
   status                    String                     @default("DRAFT")
   /// Service and pricing at the time of application, including fee and tax in paise.
   snapshot                  Json
@@ -219,6 +221,8 @@ model CertificateApplication {
   issuedCertificates        IssuedCertificate[]
 
   @@unique([userId, requestId])
+  @@index([userId, updatedAt])
+  @@index([assigneeId, updatedAt])
   @@index([userId, serviceId, status])
   @@index([serviceId])
   @@index([status, createdAt])

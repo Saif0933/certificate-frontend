@@ -5,6 +5,7 @@ import "./payment-proof";
 import "./registrations";
 import "./certificates";
 import "./management";
+import "./contact";
 import "./admin/records";
 import { ZodError } from "zod";
 import { ErrorRequestHandler } from "express";
@@ -42,4 +43,5 @@ const errors: ErrorRequestHandler = (e, _q, r, _next) => {
   });
 };
 app.use(errors);
-if (env.NODE_ENV !== "test") app.listen(Number(env.API_PORT || 4108));
+if (env.NODE_ENV !== "test")
+  app.listen(Number(env.API_PORT || 4108), env.API_HOST || "0.0.0.0");

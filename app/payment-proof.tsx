@@ -61,7 +61,9 @@ export function PaymentProof({
         {proof ? "Pending admin verification" : "Upload payment screenshot"}
       </h1>
       <p>
-        {application.snapshot.name} · {application.number}
+        {application.snapshot.name}
+        <br />
+        Tracking number · {application.number}
         <br />
         {payment.bankReference
           ? "Bank reference"

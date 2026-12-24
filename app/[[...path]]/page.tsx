@@ -16,7 +16,10 @@ import {
 import { Auth, Info, Service, Verify } from "../forms";
 import { isRegistrationPath } from "../registration-options";
 import { RegistrationForm } from "../registration-form";
-import { Support } from "../support";
+import { Updates } from "../support";
+import { Contact } from "../contact";
+import { SOP } from "../sop";
+import { TrackApplication } from "../track-application";
 import { Welcome } from "../welcome";
 import Dashboard from "../dashboard";
 function Portal() {
@@ -24,16 +27,21 @@ function Portal() {
   const path = usePathname(),
     [, page, code, key] = path.split("/"),
     user = useData("/me");
-  const publicPage = [
-    "login",
-    "register",
-    "forgot",
-    "reset",
-    "confirm-email",
-    "terms",
-    "privacy",
-    "refunds",
-  ].includes(page);
+  const contact = ["/contact", "/support", "/dashboard/support"].includes(path);
+  const publicPage =
+    contact ||
+    [
+      "sop",
+      "track-application",
+      "login",
+      "register",
+      "forgot",
+      "reset",
+      "confirm-email",
+      "terms",
+      "privacy",
+      "refunds",
+    ].includes(page);
   if (!publicPage && !user.data) {
     function dismiss() {
       if (path !== "/") window.history.replaceState(null, "", "/");
@@ -80,21 +88,25 @@ function Portal() {
           )
         ) : page === "how" ? (
           <How />
-        ) : path === "/support" || path === "/support/updates" ? (
-          <Support all={code === "updates"} />
+        ) : contact ? (
+          <Contact />
+        ) : path === "/updates" || path === "/support/updates" ? (
+          <Updates />
         ) : page === "faq" ? (
           <FAQ />
         ) : page === "verify" ? (
           <Verify />
+        ) : path === "/sop" ? (
+          <SOP />
+        ) : path === "/track-application" ? (
+          <TrackApplication signedIn={!!user.data} loading={user.isLoading} />
         ) : page === "dashboard" ? (
           <Dashboard user={user.data} page={code || "overview"} appId={key} />
         ) : ["login", "register", "forgot", "reset", "confirm-email"].includes(
             page,
           ) ? (
           <Auth page={page} />
-        ) : ["privacy", "terms", "refunds", "about", "contact"].includes(
-            page,
-          ) ? (
+        ) : ["privacy", "terms", "refunds", "about"].includes(page) ? (
           <Info page={page} />
         ) : (
           <p className="wrap">

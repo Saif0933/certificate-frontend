@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
@@ -6,7 +7,7 @@ import {
   ArrowUpRight,
   CirclePlay,
   Download,
-  FileBadge,
+  FileSearch,
   FilePenLine,
   FileText,
   Headphones,
@@ -22,6 +23,7 @@ import {
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { LatestUpdates } from "./support";
+import { FloatingContact } from "./contact";
 import { logout } from "./client";
 import {
   NewDocument,
@@ -59,13 +61,19 @@ const registration = [
     description: "Use Udyam Assist for an informal micro enterprise.",
     icon: Enterprise,
     url: "https://udyamassist.gov.in/",
+    cardDisabled: true,
   },
 ];
 
-// The portal shares one sign-in for Udyam changes and one print form for both UAM documents.
 const quickServices = [
   { title: "Print Certificate", icon: Printer, url: login },
-  { title: "Print UAM Certificate", icon: FileBadge, url: printUam },
+  {
+    title: "Track Application",
+    icon: FileSearch,
+    url: "/track-application",
+    public: true,
+  },
+  { title: "SOP", icon: BookOpen, url: "/sop", public: true },
   { title: "Print UAM Application", icon: FileText, url: printUam },
   {
     title: "Forgot UAM Number",
@@ -136,7 +144,9 @@ export function Header({ user, path, onLogin }: any) {
           {Object.entries({
             "/": "Home",
             "/#registration": "Registration",
-            "/#quick-services": "Quick Services",
+            ...(desktop
+              ? { "/#quick-services": "Quick Services" }
+              : { "/contact": "Contact Us" }),
             "/#how": "How It Works",
             "/#faq": "FAQs",
           }).map(([url, title]) => (
@@ -152,40 +162,16 @@ export function Header({ user, path, onLogin }: any) {
           {desktop && (
             <a
               className={styles.support}
-              href="/support"
-              aria-current={
-                path === "/support"
-                  ? "page"
-                  : path === "/support/updates"
-                    ? "location"
-                    : undefined
-              }
+              href="/contact"
+              aria-current={path === "/contact" ? "page" : undefined}
             >
               <Headphones size={18} aria-hidden />
-              Support
+              Contact Us
             </a>
           )}
         </nav>
         <div className={styles.account}>
-          <a
-            className="btn"
-            href={user ? "/dashboard" : "/login"}
-            aria-label={user ? "Dashboard" : "Login"}
-            aria-haspopup={onLogin ? "dialog" : undefined}
-            onClick={
-              onLogin
-                ? (event) => {
-                    event.preventDefault();
-                    setOpen(false);
-                    onLogin();
-                  }
-                : undefined
-            }
-          >
-            <UserRound size={18} aria-hidden />
-            <span>{user ? "Dashboard" : "Login"}</span>
-          </a>
-          {user && (
+          {user ? (
             <button
               type="button"
               className="outlineBtn"
@@ -195,6 +181,25 @@ export function Header({ user, path, onLogin }: any) {
             >
               <LogOut size={17} aria-hidden />
             </button>
+          ) : (
+            <a
+              className="btn"
+              href="/login"
+              aria-label="Login"
+              aria-haspopup={onLogin ? "dialog" : undefined}
+              onClick={
+                onLogin
+                  ? (event) => {
+                      event.preventDefault();
+                      setOpen(false);
+                      onLogin();
+                    }
+                  : undefined
+              }
+            >
+              <UserRound size={18} aria-hidden />
+              <span>Login</span>
+            </a>
           )}
           <button
             type="button"
@@ -252,7 +257,7 @@ export function QuickServices({ requireLogin }: ServiceAccess) {
 
   function scroll(direction: number) {
     const row = strip.current!;
-    row.scrollBy({ left: direction * row.clientWidth * 0.8 });
+    row.scrollBy({ left: direction * row.clientWidth });
   }
 
   return (
@@ -270,8 +275,11 @@ export function QuickServices({ requireLogin }: ServiceAccess) {
         <ChevronLeft size={19} />
       </button>
       <div className={styles.quick} ref={strip}>
-        {quickServices.map(({ title, icon: Icon, url }) => (
-          <a key={title} {...serviceLink(url, requireLogin)}>
+        {quickServices.map(({ title, icon: Icon, url, public: isPublic }) => (
+          <a
+            key={title}
+            {...serviceLink(url, isPublic ? undefined : requireLogin)}
+          >
             <Icon aria-hidden size={19} />
             {title}
           </a>
@@ -292,28 +300,23 @@ export function QuickServices({ requireLogin }: ServiceAccess) {
 function Hero() {
   return (
     <section className={styles.hero}>
-      <div className={styles.photo}>
-        <Image
-          src="/hero.png"
-          alt=""
-          fill
-          preload
-          sizes="(max-width: 680px) 100vw, 54vw"
-        />
-      </div>
+      <svg
+        className={styles.waves}
+        viewBox="0 0 1440 400"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {Array.from({ length: 32 }, (_, i) => (
+          <path
+            key={i}
+            d={`M -20 ${65 + i * 9} C 210 ${70 + i * 4}, 120 ${410 - i * 5}, 570 ${430 + i * 4} M 900 ${440 + i * 5} C 1280 ${360 - i * 6}, 1180 ${80 + i * 9}, 1460 ${34 + i * 8}`}
+          />
+        ))}
+      </svg>
       <div className={styles.intro}>
+        <div className={styles.eyebrow}>MSME Services</div>
         <h1>
-          Udyam Registration
-          <br />
-          <span>
-            Certificate
-            <svg viewBox="0 0 300 19" preserveAspectRatio="none" aria-hidden>
-              <path
-                d="M1 15Q115 -11 291 10L300 15Q135 3 4 19Z"
-                fill="currentColor"
-              />
-            </svg>
-          </span>
+          Udyam Registration <span>Certificate</span>
         </h1>
         <p>
           Register your MSME, migrate a UAM or manage your certificate online.
@@ -344,20 +347,24 @@ export function Services({ requireLogin }: ServiceAccess) {
           </a>
         </div>
         <div className={styles.choices}>
-          {registration.map(({ title, description, icon: Icon, url }) => (
-            <a
-              key={title}
-              {...serviceLink(url, requireLogin)}
-              aria-label={title}
-            >
-              <div>
-                <Icon />
-                <ArrowUpRight size={19} aria-hidden />
-              </div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </a>
-          ))}
+          {registration.map(
+            ({ title, description, icon: Icon, url, cardDisabled }) => (
+              <a
+                key={title}
+                {...(cardDisabled
+                  ? { role: "link", "aria-disabled": true }
+                  : serviceLink(url, requireLogin))}
+                aria-label={title}
+              >
+                <div>
+                  <Icon />
+                  <ArrowUpRight size={19} aria-hidden />
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </a>
+            ),
+          )}
         </div>
       </section>
     </div>
@@ -413,11 +420,11 @@ export function FAQ() {
         ],
         [
           "Which UAM migration option should I choose?",
-          "Choose Assisted UAM if someone helped you file your Udyog Aadhaar Memorandum (UAM). If you filed it yourself, choose UAM Migration. If you need help with either form, open a ticket from Support.",
+          "Choose Assisted UAM if someone helped you file your Udyog Aadhaar Memorandum (UAM). If you filed it yourself, choose UAM Migration. For help with either form, select Contact Us.",
         ],
         [
           "How can I print my certificate?",
-          "Under Quick Services, choose Print Certificate and sign in using your Udyam registration number. For an older Udyog Aadhaar certificate, choose Print UAM Certificate.",
+          "Under Quick Services, choose Print Certificate and sign in using your Udyam registration number. For an older Udyog Aadhaar certificate, choose Print UAM documents in the footer.",
         ],
         [
           "What if I forgot my registration number?",
@@ -441,6 +448,7 @@ export function Home({ requireLogin }: ServiceAccess) {
       <How />
       <LatestUpdates />
       <FAQ />
+      <FloatingContact />
     </>
   );
 }
@@ -461,13 +469,11 @@ export function Footer() {
       ],
     },
     {
-      title: "Help & support",
+      title: "Help & information",
       items: [
         ["How it works", "/#how"],
         ["FAQs", "/#faq"],
-        ["What’s New", "/support/updates"],
-        ["Support", "/support"],
-        ["Contact us", "/contact"],
+        ["What’s New", "/updates"],
         ["My account", "/dashboard"],
       ],
     },
@@ -481,10 +487,10 @@ export function Footer() {
           </div>
           <div>
             <h3>Need help with Udyam registration?</h3>
-            <p>Open a support ticket or check your existing requests.</p>
+            <p>Share your contact details and our team will get in touch.</p>
           </div>
-          <a className="btn" href="/dashboard/support">
-            Get support <ArrowRight aria-hidden />
+          <a className="btn" href="/contact">
+            Contact Us <ArrowRight aria-hidden />
           </a>
         </div>
         <div className="foot-links">

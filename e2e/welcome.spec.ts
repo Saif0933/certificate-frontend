@@ -65,7 +65,7 @@ test("Registration requires signing in with the matching password before service
   await dialog.locator("#login-password").fill(password);
   await dialog.getByRole("button", { name: "Login", exact: true }).click();
   await expect(
-    page.getByRole("banner").getByRole("link", { name: "Dashboard" }),
+    page.getByRole("banner").getByRole("button", { name: "Logout" }),
   ).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await page.reload();

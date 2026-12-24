@@ -32,7 +32,20 @@ export const post = async (url: string, data?: any) =>
 export const useData = (url: string) =>
   useQuery({
     queryKey: [url],
-    queryFn: () => get(url),
+    queryFn: async () => {
+      try {
+        return await get(url);
+      } catch (error) {
+        // Keep the guest dialog mounted while queries refresh after signup.
+        if (
+          url === "/me" &&
+          axios.isAxiosError(error) &&
+          error.response?.status === 401
+        )
+          return null;
+        throw error;
+      }
+    },
     enabled: !!url,
     refetchOnWindowFocus: url.startsWith("/applications"),
     refetchInterval: (query) => {
