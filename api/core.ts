@@ -4,7 +4,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
-import pino from "pino-http";
+import { requestLogger } from "./request-logger";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import Redis from "ioredis";
@@ -123,18 +123,7 @@ export const notify = (t: Tx, userId: string, message: string) =>
   t.notification.create({ data: { userId, message } });
 app.disable("x-powered-by");
 app.set("trust proxy", Number(env.PROXY_HOPS || 0));
-app.use(
-  helmet(),
-  pino({
-    enabled: env.NODE_ENV !== "test",
-    serializers: {
-      req: (r) => ({ method: r.method, id: r.id }),
-      res: (r) => ({ status: r.statusCode }),
-    },
-    autoLogging: true,
-  }),
-  cookieParser(),
-);
+app.use(helmet(), requestLogger(env.NODE_ENV), cookieParser());
 app.get("/api/health", async (_q, r) => {
   await db.$queryRaw`SELECT 1`;
   await redis.ping();

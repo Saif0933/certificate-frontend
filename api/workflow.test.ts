@@ -10,6 +10,7 @@ test.runIf(process.env.INTEGRATION === "1")(
     const env = process.env;
     if (!env.DATABASE_URL?.endsWith("/certify_test"))
       throw Error("Dedicated test database required");
+    env.LOCAL_OTP_PREVIEW = "0";
     env.RAZORPAY_WEBHOOK_SECRET = crypto.randomUUID();
     env.AUTHORIZED_ISSUERS = "Development only";
     const { app, db, origin, random, redis } = await import("./core");
@@ -35,7 +36,7 @@ test.runIf(process.env.INTEGRATION === "1")(
       mobile = "1234567890";
     await http.get("/api/applications").expect(401);
     await http.post("/api/auth/register").send({}).expect(403);
-    await post("/auth/register")
+    const registration = await post("/auth/register")
       .send({
         name: "Test applicant",
         mobile,
@@ -46,6 +47,7 @@ test.runIf(process.env.INTEGRATION === "1")(
         role: "ADMIN",
       })
       .expect(200);
+    expect(registration.body).not.toHaveProperty("localOtp");
     const user = await db.user.findUniqueOrThrow({
       where: { email },
       include: { userRoles: { include: { role: true } } },

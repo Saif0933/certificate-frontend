@@ -1,7 +1,8 @@
 import { Button } from "./ui/button";
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { client, useSearchDelay } from "./client";
+import { OtpToast } from "./otp-toast";
+import { client, useSearchDelay, toast } from "./client";
 import { pageSize } from "../shared/admin";
 const Trends = dynamic(() => import("./trends"), {
   ssr: false,
@@ -286,6 +287,66 @@ function Records({ page, user }: any) {
     </>
   );
 }
+function VerifyEmail() {
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="panel stack">
+      <p>Verify your email to receive updates.</p>
+      {otp && (
+        <>
+          <OtpToast key={otp} code={otp} />
+          <form
+            key={"form-" + otp}
+            className="stack"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const code = new FormData(event.currentTarget).get("otp");
+              setBusy(true);
+              await run(async () => {
+                await post("/auth/verify-local-otp", { otp: code });
+                setOtp("");
+                await client.invalidateQueries({ queryKey: ["/me"] });
+              }, "Email verified");
+              setBusy(false);
+            }}
+          >
+            <label>
+              Signup OTP
+              <input
+                required
+                name="otp"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={6}
+                pattern="[0-9]{6}"
+              />
+            </label>
+            <button disabled={busy}>Verify OTP</button>
+          </form>
+        </>
+      )}
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await run(async () => {
+            const result = await post("/auth/resend");
+            if (result.verified) {
+              await client.invalidateQueries({ queryKey: ["/me"] });
+              return;
+            }
+            if (result.localOtp) setOtp(result.localOtp);
+            else toast("Check your inbox for the verification link.");
+          }, "");
+          setBusy(false);
+        }}
+      >
+        Resend verification email
+      </button>
+    </section>
+  );
+}
 export default function Dashboard({ page, user, appId }: any) {
   const [open, toggle] = useState(false);
   const admin = ["ADMIN", "SUPER_ADMIN"].includes(user.role),
@@ -357,21 +418,7 @@ export default function Dashboard({ page, user, appId }: any) {
                     Logout
                   </button>
                 </div>
-                {!demo && !user.verified && (
-                  <section className="panel stack">
-                    <p>Verify your email to receive updates.</p>
-                    <button
-                      onClick={() =>
-                        run(
-                          () => post("/auth/resend"),
-                          "Check your inbox for the verification link.",
-                        )
-                      }
-                    >
-                      Resend verification email
-                    </button>
-                  </section>
-                )}
+                {!demo && !user.verified && <VerifyEmail />}
                 <Form
                   fields={contact}
                   initial={{ name: user.name, mobile: user.mobile }}

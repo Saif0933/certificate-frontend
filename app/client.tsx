@@ -19,7 +19,9 @@ api.interceptors.response.use(
     if (
       e.response?.status === 401 &&
       (!c.url.startsWith("/auth") ||
-        ["/auth/change", "/auth/resend"].includes(c.url)) &&
+        ["/auth/change", "/auth/resend", "/auth/verify-local-otp"].includes(
+          c.url,
+        )) &&
       !c.tried
     ) {
       c.tried = true;

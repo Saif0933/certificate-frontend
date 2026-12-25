@@ -74,7 +74,8 @@ export const contact = { name: "Full name", mobile: ["Mobile number", "tel"] },
   email = ["Email address", "email"];
 type AuthProps = {
   page: string;
-  onRegistered?: (email: string) => void;
+  localOtp?: string;
+  onRegistered?: (email: string, code?: string) => void;
   registeredEmail?: string;
   onRegister?: () => void;
   onSignedIn?: () => void;
@@ -83,9 +84,11 @@ export function Auth({
   page,
   onRegistered,
   registeredEmail,
+  localOtp,
   onRegister,
   onSignedIn,
 }: AuthProps) {
+  const [signup, setSignup] = useState<{ email: string; otp: string }>();
   const [done, set] = useState("");
   const [staffChallenge, setStaffChallenge] = useState(false);
   const submit = async (data: any) => {
@@ -103,7 +106,9 @@ export function Auth({
       { ...data, token: location.hash.slice(1) },
     );
     if (page === "register") {
-      if (onRegistered) return onRegistered(data.email);
+      if (onRegistered) return onRegistered(data.email, result?.localOtp);
+      if (result?.localOtp)
+        return setSignup({ email: data.email, otp: result.localOtp });
       location.replace("/login?registered=1");
     } else if (page === "login") {
       if (result.mfaRequired) {
@@ -126,12 +131,17 @@ export function Auth({
           : "Account updated. You can now log in.",
       );
   };
+  if (signup)
+    return (
+      <Auth page="login" registeredEmail={signup.email} localOtp={signup.otp} />
+    );
   if (page === "login")
     return (
       <Login
         submit={submit}
         staffChallenge={staffChallenge}
         registeredEmail={registeredEmail}
+        localOtp={localOtp}
         onRegister={onRegister}
       />
     );

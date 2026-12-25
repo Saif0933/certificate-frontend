@@ -8,6 +8,8 @@ Use Node 22, Docker Desktop, `npm ci` and a local development environment. For a
 
 The default frontend uses the API. PAYMENT_MODE=demo simulates checkout with server-side amounts. Accounts, documents, tracking, test screenshots, reviews and support tickets are persisted. Use fictional data. Only the chosen test method is submitted. A demo order cannot issue an official certificate and is excluded from monetary totals. Administrators sign in with MFA and can verify or reject screenshots with a reason. Replacing a rejected screenshot requires no additional payment. Demo refunds complete locally. Set the support mailbox in Settings or CONTACT_EMAIL.
 
+Local signup shows a six-digit email verification OTP in a toast for 20 seconds and prints the same code in the API terminal. Enter it with your password at login, or use **Dashboard → Profile → Resend verification email** and enter the new code there. Each code expires in five minutes. The email link still works. Set LOCAL_OTP_PREVIEW=0 to disable local previews. Live environments, staff authenticator codes, password resets and payment codes are excluded.
+
 For the first local administrator, verify a separate account through [Mailpit](http://localhost:58025), then run `npm run bootstrap -- --local` interactively and enroll the authenticator. The command only targets the local certify database.
 
 ## Optional browser-only demo

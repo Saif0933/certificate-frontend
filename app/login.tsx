@@ -8,21 +8,29 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { OtpToast } from "./otp-toast";
 import { run } from "./client";
 import { demo, demoLogin } from "./demo";
 import styles from "./login.module.css";
 
-type Credentials = { email: string; password: string; otp?: string };
+type Credentials = {
+  email: string;
+  password: string;
+  otp?: string;
+  signupOtp?: string;
+};
 
 export function Login({
   submit,
   staffChallenge,
   registeredEmail,
+  localOtp,
   onRegister,
 }: {
   submit: (data: Credentials) => Promise<void>;
   staffChallenge: boolean;
   registeredEmail?: string;
+  localOtp?: string;
   onRegister?: () => void;
 }) {
   const [visible, setVisible] = useState(false);
@@ -34,6 +42,7 @@ export function Login({
   } = useForm<Credentials>({ defaultValues: { email: registeredEmail || "" } });
   const content = (
     <div className={styles.content}>
+      {localOtp && !staffChallenge && <OtpToast code={localOtp} />}
       <h1>{registeredEmail ? "Account created" : "Login"}</h1>
       <p>
         {registeredEmail
@@ -104,6 +113,23 @@ export function Login({
             </button>
           </div>
         </div>
+        {localOtp && !staffChallenge && (
+          <div>
+            <label htmlFor="signup-otp">Signup OTP (optional)</label>
+            <div className={styles.field}>
+              <KeyRound size={19} aria-hidden />
+              <input
+                id="signup-otp"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                placeholder="Verify your email"
+                maxLength={6}
+                pattern="[0-9]{6}"
+                {...register("signupOtp")}
+              />
+            </div>
+          </div>
+        )}
         {staffChallenge && (
           <div>
             <label htmlFor="login-otp">Staff authenticator code</label>

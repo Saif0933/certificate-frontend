@@ -1,6 +1,6 @@
 import "dotenv/config";
-import { execFileSync } from "node:child_process";
-import { createServer } from "node:net";
+import { prepareLocalDatabase } from "./local-database.mjs";
+import { connect } from "node:net";
 import { concurrently } from "concurrently";
 
 const preview = process.argv.includes("--preview");
@@ -9,15 +9,31 @@ const url = "http://localhost:" + webPort;
 const apiPort = Number(process.env.API_PORT || 4108);
 const demo = process.env.NEXT_PUBLIC_STATIC_DEMO === "true";
 
-function available(port) {
+// A Windows wildcard bind may succeed while the preview listens on ::1
+// and the API listens on 127.0.0.1. Probe the actual loopback listeners.
+function listening(port, host) {
   return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", (error) => {
-      if (error.code === "EADDRINUSE") resolve(false);
+    const socket = connect({ port, host });
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", (error) => {
+      if (
+        [
+          "ECONNREFUSED",
+          "EADDRNOTAVAIL",
+          "EAFNOSUPPORT",
+          "ENETUNREACH",
+        ].includes(error.code)
+      )
+        resolve(false);
       else reject(error);
     });
-    probe.listen(port, () => probe.close(() => resolve(true)));
   });
+}
+async function occupied(port) {
+  return (await listening(port, "127.0.0.1")) || (await listening(port, "::1"));
 }
 
 async function isPortal() {
@@ -35,7 +51,7 @@ async function isPortal() {
   }
 }
 
-if (!(await available(webPort))) {
+if (await occupied(webPort)) {
   if (await isPortal()) {
     console.log("CertifyOne is already running at " + url);
     console.log(
@@ -47,7 +63,7 @@ if (!(await available(webPort))) {
     );
     process.exitCode = 1;
   }
-} else if (!demo && !(await available(apiPort))) {
+} else if (!demo && (await occupied(apiPort))) {
   console.error(
     "API port %d is occupied. Stop the previous API before starting.",
     apiPort,
@@ -77,18 +93,13 @@ if (!(await available(webPort))) {
       IMPORT_REGISTRATIONS: "yes",
       ADMIN_EMAIL: "",
       PAYMENT_MODE: "demo",
+      LOCAL_OTP_PREVIEW: process.env.LOCAL_OTP_PREVIEW ?? "1",
       RAZORPAY_ID: "",
       RAZORPAY_SECRET: "",
       RAZORPAY_WEBHOOK_SECRET: "",
     });
     await import("./local.mjs");
-    for (const args of [
-      ["node_modules/prisma/build/index.js", "generate"],
-      ["node_modules/prisma/build/index.js", "migrate", "deploy"],
-      ["--import", "tsx", "prisma/seed.ts"],
-    ]) {
-      execFileSync(process.execPath, args, { stdio: "inherit" });
-    }
+    await prepareLocalDatabase();
   }
   console.log("Starting CertifyOne at " + url);
   const { result } = concurrently(

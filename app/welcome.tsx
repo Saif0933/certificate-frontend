@@ -13,6 +13,7 @@ export function Welcome({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<"register" | "login">("login");
+  const [otp, setOtp] = useState<string>();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
 
@@ -26,7 +27,8 @@ export function Welcome({
     return () => window.removeEventListener("notice", report);
   }, []);
 
-  function switchPage(next: "register" | "login", address = "") {
+  function switchPage(next: "register" | "login", address = "", code?: string) {
+    setOtp(code);
     setEmail(address);
     setError("");
     setPage(next);
@@ -75,7 +77,9 @@ export function Welcome({
                 <Auth
                   key="register"
                   page="register"
-                  onRegistered={(address) => switchPage("login", address)}
+                  onRegistered={(address, code) =>
+                    switchPage("login", address, code)
+                  }
                 />
               </div>
               <p className={styles.signup}>
@@ -94,6 +98,7 @@ export function Welcome({
               key="login"
               page="login"
               registeredEmail={email}
+              localOtp={otp}
               onSignedIn={onSignedIn}
               onRegister={() => switchPage("register")}
             />

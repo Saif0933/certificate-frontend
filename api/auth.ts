@@ -17,6 +17,7 @@ import jwt from "jsonwebtoken";
 import argon from "argon2";
 import { TOTP, Secret } from "otpauth";
 import { Queue } from "bullmq";
+import { createLocalOtp, consumeLocalOtp, localOtp } from "./local-otp";
 import { reveal } from "./secrets";
 const mail = new Queue("mail", { connection: redis as any });
 const email = z.string().trim().email().max(254).toLowerCase(),
@@ -126,6 +127,7 @@ route("post", "/auth/register", "public", async (q) => {
   });
   await notify(db, u.id, "Registration successful");
   await link(u.id, "verify");
+  if (localOtp) return { ok: true, localOtp: await createLocalOtp(u.id) };
 });
 route("post", "/auth/resend", "member", async (_q, u) => {
   const user = await db.user.findUniqueOrThrow({
@@ -139,7 +141,27 @@ route("post", "/auth/resend", "member", async (_q, u) => {
     429,
   );
   await link(u.id, "verify");
-  return { verified: false };
+  return {
+    verified: false,
+    localOtp:
+      localOtp && u.role === "USER" ? await createLocalOtp(u.id) : undefined,
+  };
+});
+async function verifyLocalSignup(userId: string, otp: unknown) {
+  await consumeLocalOtp(userId, otp);
+  await db.user.update({
+    where: {
+      id: userId,
+      active: true,
+      userRoles: { some: { role: { name: "USER" } } },
+    },
+    data: { verified: true, emailVerificationTokens: { deleteMany: {} } },
+  });
+}
+route("post", "/auth/verify-local-otp", "member", async (q, u) => {
+  check(u.role === "USER");
+  await verifyLocalSignup(u.id, q.body?.otp);
+  return { verified: true };
 });
 route("post", "/auth/verify", "public", async (q) =>
   db.$transaction(async (t) => {
@@ -204,6 +226,8 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
       "Code already used",
     );
   }
+  if (u.userRoles[0].role.name === "USER" && q.body.signupOtp)
+    await verifyLocalSignup(u.id, q.body.signupOtp);
   return issue(r, u.id, true);
 });
 route("post", "/auth/refresh", "public", async (q, _u, r) => {

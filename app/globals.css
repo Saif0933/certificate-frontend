@@ -568,3 +568,39 @@ button.toggleSide {
     flex: 1 1 auto;
   }
 }
+
+.notice.otp-toast {
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #261647;
+  color: #fff;
+  border: 1px solid #9e82e3;
+  box-shadow: 0 8px 28px #140d3433;
+  padding: 14px 16px 14px 20px;
+  text-align: left;
+  bottom: auto;
+  top: max(12px, env(safe-area-inset-top));
+}
+.otp-toast strong {
+  display: block;
+  color: #ffdf7a;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.16em;
+  user-select: all;
+}
+.otp-toast small {
+  display: block;
+  color: #e5dcff;
+}
+.otp-toast button {
+  background: transparent;
+  color: #fff;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff55;
+  padding: 0;
+  border-radius: 50%;
+}

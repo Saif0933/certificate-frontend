@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:net";
+import { prepareLocalDatabase } from "./local-database.mjs";
 import { concurrently } from "concurrently";
 
 // Use the local Compose ports even if .env points at another database.
@@ -30,6 +31,7 @@ Object.assign(env, {
   CLAM_HOST: "127.0.0.1",
   NEXT_PUBLIC_STATIC_DEMO: "false",
   PAYMENT_MODE: "demo",
+  LOCAL_OTP_PREVIEW: process.env.LOCAL_OTP_PREVIEW ?? "1",
   IMPORT_REGISTRATIONS: "yes",
   IMPORT_REFERENCE: "no",
   ADMIN_EMAIL: "",
@@ -80,15 +82,7 @@ for (let i = 0; i < 30; i++) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 }
-for (const args of [["generate"], ["migrate", "deploy"]])
-  execFileSync(
-    process.execPath,
-    ["node_modules/prisma/build/index.js", ...args],
-    { stdio: "inherit" },
-  );
-execFileSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], {
-  stdio: "inherit",
-});
+await prepareLocalDatabase();
 execFileSync(
   process.execPath,
   ["node_modules/next/dist/bin/next", "build", "--webpack"],
