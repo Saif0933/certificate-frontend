@@ -34,7 +34,12 @@ const cookie = {
   sameSite: "strict" as const,
   path: "/api",
 };
-async function issue(r: Response, userId: string, login = false) {
+async function issue(
+  r: Response,
+  userId: string,
+  login = false,
+  previous?: string,
+) {
   const raw = random(),
     maxAge = 7 * 86400000;
   const create = db.refreshSession.create({
@@ -44,18 +49,25 @@ async function issue(r: Response, userId: string, login = false) {
       expires: new Date(Date.now() + maxAge),
     },
   });
-  const s = login
+  const s = previous
     ? (
         await db.$transaction([
+          db.refreshSession.delete({ where: { id: previous, userId } }),
           create,
-          db.user.update({
-            where: { id: userId },
-            data: { lastLoginAt: new Date() },
-            select: { id: true },
-          }),
         ])
-      )[0]
-    : await create;
+      )[1]
+    : login
+      ? (
+          await db.$transaction([
+            create,
+            db.user.update({
+              where: { id: userId },
+              data: { lastLoginAt: new Date() },
+              select: { id: true },
+            }),
+          ])
+        )[0]
+      : await create;
   r.cookie("portal_session", "1", {
     ...cookie,
     httpOnly: false,
@@ -114,6 +126,20 @@ route("post", "/auth/register", "public", async (q) => {
   });
   await notify(db, u.id, "Registration successful");
   await link(u.id, "verify");
+});
+route("post", "/auth/resend", "member", async (_q, u) => {
+  const user = await db.user.findUniqueOrThrow({
+    where: { id: u.id },
+    select: { verified: true },
+  });
+  if (user.verified) return { verified: true };
+  check(
+    await redis.set("resend:" + u.id, "1", "EX", 60, "NX"),
+    "Wait one minute before requesting another link.",
+    429,
+  );
+  await link(u.id, "verify");
+  return { verified: false };
 });
 route("post", "/auth/verify", "public", async (q) =>
   db.$transaction(async (t) => {
@@ -186,8 +212,7 @@ route("post", "/auth/refresh", "public", async (q, _u, r) => {
   });
   check(s && s.expires > new Date(), "Sign in again", 401);
   await session(s.id);
-  await db.refreshSession.delete({ where: { id: s.id } });
-  return issue(r, s.userId);
+  return issue(r, s.userId, false, s.id);
 });
 route("post", "/auth/logout", "public", async (q, _u, r) => {
   await db.refreshSession.deleteMany({
@@ -200,7 +225,8 @@ route(
   "get",
   "/me",
   "member",
-  async (_q, { id, name, email, mobile, role, permissions }) => ({
+  async (_q, { id, name, email, mobile, role, permissions, verified }) => ({
+    verified,
     id,
     name,
     email,

@@ -12,11 +12,14 @@ import {
   audit,
   profile,
   random,
+  paymentMode,
 } from "./core";
 import { include } from "./catalog";
 import { registrationDetails } from "./registration-details";
 import { allowed } from "./state";
-import { scan, put, upload, signed, remove } from "./storage";
+import { scan, put, upload, signed } from "./storage";
+import { Prisma } from "@prisma/client";
+import { pageSize } from "../shared/admin";
 import { z } from "zod";
 import { draftApplicant, completeApplicant } from "./applicant";
 export async function move(
@@ -31,6 +34,7 @@ export async function move(
     where: { id: a.id, status: a.status },
     data: {
       status,
+      ...(status !== "FOLLOW_UP_PENDING" ? { nextCallback: null } : {}),
       ...(status === "SUBMITTED" ? { submitted: new Date() } : {}),
     },
   });
@@ -102,32 +106,146 @@ route("post", "/applications", "member", async (q, u) => {
     select: { id: true },
   });
 });
-route("get", "/applications", "member", async (_q, u) =>
-  db.certificateApplication.findMany({
-    where: {
-      ...scope(u),
-      ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
-    },
-    include: {
-      issuedCertificates: certificates,
-      paymentOrder: {
-        include: {
-          payments: {
-            include: {
-              refund: true,
-              proof: {
-                select: { id: true, submittedAt: true, verifiedAt: true },
+route("get", "/applications", "member", async (req, u) => {
+  const { page, view, q, status, sort } = z
+    .object({
+      page: z.coerce.number().int().min(1).max(1000000).default(1),
+      view: z
+        .enum([
+          "overview",
+          "applications",
+          "callbacks",
+          "payments",
+          "refunds",
+          "certificates",
+        ])
+        .default("applications"),
+      q: z.string().trim().max(120).default(""),
+      status: z.string().max(50).default(""),
+      sort: z.enum(["asc", "desc"]).default("desc"),
+    })
+    .parse(req.query);
+  if (view === "callbacks") check(u.role !== "USER");
+  if (view === "refunds") check(admin(u));
+  const base: Prisma.CertificateApplicationWhereInput = {
+    ...scope(u),
+    ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
+  };
+  const where: Prisma.CertificateApplicationWhereInput = {
+    AND: [
+      base,
+      status ? { status } : {},
+      q
+        ? {
+            OR: [
+              { number: { contains: q, mode: "insensitive" } },
+              {
+                snapshot: {
+                  path: ["name"],
+                  string_contains: q,
+                  mode: "insensitive",
+                },
               },
-            },
-          },
-        },
+            ],
+          }
+        : {},
+      view === "certificates"
+        ? { issuedCertificates: { some: {} } }
+        : view === "payments"
+          ? { paymentOrder: { payments: { some: {} } } }
+          : view === "refunds"
+            ? {
+                paymentOrder: {
+                  payments: { some: { refund: { isNot: null } } },
+                },
+              }
+            : view === "callbacks"
+              ? { status: "FOLLOW_UP_PENDING", nextCallback: { not: null } }
+              : {},
+    ],
+  };
+  const take = view === "overview" ? 4 : pageSize;
+  const [total, applications, groups, activeCertificates] = await Promise.all([
+    db.certificateApplication.count({ where }),
+    db.certificateApplication.findMany({
+      where,
+      orderBy: [{ updatedAt: sort }, { id: sort }],
+      take,
+      skip: (page - 1) * take,
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        submitted: true,
+        snapshot: true,
+        applicationFollowUps:
+          u.role !== "USER"
+            ? {
+                select: { next: true },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+              }
+            : false,
+        issuedCertificates: view === "certificates" ? certificates : false,
+        paymentOrder: ["payments", "refunds"].includes(view)
+          ? {
+              select: {
+                gateway: true,
+                payments: {
+                  select: {
+                    id: true,
+                    provider: true,
+                    createdAt: true,
+                    amount: true,
+                    status: true,
+                    paidAt: true,
+                    refund: true,
+                    proof: { select: { id: true } },
+                  },
+                },
+              },
+            }
+          : false,
       },
-      applicationFollowUps:
-        u.role !== "USER" ? { orderBy: { createdAt: "desc" }, take: 1 } : false,
-    },
-    orderBy: { updatedAt: "desc" },
-  }),
-);
+    }),
+    db.certificateApplication.groupBy({
+      by: ["status"],
+      where: base,
+      _count: true,
+    }),
+    view === "overview"
+      ? db.issuedCertificate.count({
+          where: { application: base, revoked: null },
+        })
+      : 0,
+  ]);
+  const counts = Object.fromEntries(groups.map((g) => [g.status, g._count]));
+  const stats = {
+    Applications: total,
+    Pending: groups.reduce(
+      (sum, g) =>
+        sum +
+        (["REJECTED", "CANCELLED", "APPROVED", "CERTIFICATE_ISSUED"].includes(
+          g.status,
+        )
+          ? 0
+          : g._count),
+      0,
+    ),
+    "Payment pending": counts.PAYMENT_PENDING || 0,
+    Approved: (counts.APPROVED || 0) + (counts.CERTIFICATE_ISSUED || 0),
+    Certificates: activeCertificates,
+  };
+  return {
+    total,
+    statuses: Object.keys(counts).sort(),
+    stats: view === "overview" ? stats : undefined,
+    rows: applications.map(({ snapshot, ...row }) => {
+      const { name, fee, tax } = snapshot as Prisma.JsonObject;
+      return { ...row, snapshot: { name, fee, tax } };
+    }),
+  };
+});
 route("post", "/applications/track", "member", async (q, u) => {
   const number = z
     .string()
@@ -173,8 +291,9 @@ route("post", "/applications/track", "member", async (q, u) => {
     },
   };
 });
-route("get", "/applications/:id", "member", async (q, u) =>
-  db.certificateApplication.findFirstOrThrow({
+route("get", "/applications/:id", "member", async (q, u) => ({
+  paymentMode,
+  ...(await db.certificateApplication.findFirstOrThrow({
     where: {
       id: id.parse(q.params.id),
       ...scope(u),
@@ -202,8 +321,8 @@ route("get", "/applications/:id", "member", async (q, u) =>
         },
       },
     },
-  }),
-);
+  })),
+}));
 export function validate(f: any, v: string) {
   const n = f.kind === "number" ? Number(v) : v.length;
   return (
@@ -292,7 +411,6 @@ route(
         userId: u.id,
         status: { in: ["DRAFT", "ACTION_REQUIRED"] },
       },
-      include: { applicationDocuments: true },
     });
     const field = (a.snapshot as any).certificateFormFields.find(
       (f: any) => f.key === key,
@@ -300,12 +418,21 @@ route(
     check(["image", "document"].includes(field?.kind));
     const file = await scan(q.file, field.kind),
       path = await put(file.buffer, file.mimetype);
-    const old = a.applicationDocuments.find((d) => d.key === key);
+
     await db.$transaction(async (t) => {
       await lock(t, applicationId);
       await t.certificateApplication.findFirstOrThrow({
         where: { id: applicationId, status: a.status },
       });
+      const old = await t.applicationDocument.findUnique({
+        where: { applicationId_key: { applicationId, key } },
+        select: { path: true },
+      });
+      if (old)
+        await t.storageCleanup.create({
+          data: { path: old.path, dueAt: new Date() },
+        });
+      await t.storageCleanup.delete({ where: { path } });
       const data = { applicationId, key, path, name: file.originalname };
       await t.applicationDocument.upsert({
         where: { applicationId_key: { applicationId, key } },
@@ -313,13 +440,18 @@ route(
         update: data,
       });
     });
-    if (old) await remove(old.path);
   },
   upload,
 );
 route("get", "/documents/:id", "member", async (q, u) => {
   const d = await db.applicationDocument.findFirstOrThrow({
-    where: { id: id.parse(q.params.id), application: scope(u) },
+    where: {
+      id: id.parse(q.params.id),
+      application: {
+        ...scope(u),
+        ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
+      },
+    },
   });
   await audit(db, u.id, "document", d.id);
   return { url: await signed(d.path) };
@@ -372,6 +504,10 @@ route("post", "/applications/:id/call", "staff", async (q, u) =>
         next: z.coerce.date().nullable(),
       })
       .parse(q.body);
+    await t.certificateApplication.update({
+      where: { id: applicationId },
+      data: { nextCallback: input.next },
+    });
     await t.applicationFollowUp.create({
       data: { ...input, staffId: u.id, applicationId, called: new Date() },
     });
@@ -391,7 +527,11 @@ route("post", "/applications/:id/status", "member", async (q, u) =>
     const key = id.parse(q.params.id);
     await lock(t, key);
     const a = await t.certificateApplication.findFirstOrThrow({
-      where: { id: key, ...scope(u) },
+      where: {
+        id: key,
+        ...scope(u),
+        ...(u.role !== "USER" ? { status: { not: "DRAFT" } } : {}),
+      },
       include: {
         paymentOrder: { include: { payments: true } },
         applicationFollowUps: { take: 1, orderBy: { createdAt: "desc" } },

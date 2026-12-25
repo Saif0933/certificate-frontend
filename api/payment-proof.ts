@@ -1,6 +1,6 @@
 import multer from "multer";
 import sharp from "sharp";
-import { audit, check, db, id, route } from "./core";
+import { audit, check, db, id, route, notify, str } from "./core";
 import { lock, move } from "./applications";
 import { detect, scan } from "./storage";
 
@@ -74,6 +74,10 @@ route(
           mimeType: file.mimetype,
         },
         select: { id: true },
+      });
+      await t.payment.update({
+        where: { id: paymentId },
+        data: { proofRejection: null },
       });
       await t.paymentOrder.update({
         where: { applicationId: payment.order.applicationId },
@@ -151,6 +155,60 @@ route(
         "Payment verified by admin",
       );
       await audit(t, admin.id, "verified payment screenshot", proofId);
+    });
+  },
+);
+
+route(
+  "post",
+  "/admin/payment-proofs/:id/reject",
+  "admin",
+  async (req, admin) => {
+    const proofId = id.parse(req.params.id);
+    const reason = str.max(500).parse(req.body?.reason);
+    await db.$transaction(async (t) => {
+      const proof = await t.paymentProof.findUniqueOrThrow({
+        where: { id: proofId },
+        select: {
+          payment: { select: { order: { select: { applicationId: true } } } },
+        },
+      });
+      const applicationId = proof.payment.order.applicationId;
+      await lock(t, applicationId);
+      const payment = await t.payment.findFirst({
+        where: {
+          ...awaitingReview,
+          order: { ...awaitingReview.order, applicationId },
+          proof: { id: proofId, verifiedAt: null },
+        },
+        include: { order: { include: { application: true } } },
+      });
+      check(payment, "Screenshot has changed. Refresh and review again.", 409);
+      const a = payment.order.application;
+      check(a.userId !== admin.id);
+      await t.paymentProof.delete({ where: { id: proofId } });
+      await t.payment.update({
+        where: { id: payment.id },
+        data: { proofRejection: reason },
+      });
+      await t.paymentOrder.update({
+        where: { applicationId },
+        data: { updatedAt: new Date() },
+      });
+      await notify(
+        t,
+        a.userId,
+        a.number +
+          " · Replace the payment screenshot. " +
+          reason +
+          " You do not need to pay again.",
+      );
+      await audit(
+        t,
+        admin.id,
+        "rejected payment screenshot " + proofId,
+        payment.id,
+      );
     });
   },
 );

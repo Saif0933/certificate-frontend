@@ -8,7 +8,9 @@ import {
   check,
   profile,
   notify,
+  env,
 } from "./core";
+import { pageSize } from "../shared/admin";
 import { z } from "zod";
 import { Secret } from "otpauth";
 import { protect } from "./secrets";
@@ -25,13 +27,24 @@ route("post", "/notifications/:id", "member", async (q, u) => {
     data: { read: true },
   });
 });
-route("get", "/support", "member", async (_q, u) =>
-  db.supportTicket.findMany({
-    where: admin(u) ? {} : { userId: u.id },
-    include: { supportMessages: { orderBy: { createdAt: "asc" } } },
-    orderBy: { createdAt: "desc" },
-  }),
-);
+const pageQuery = z.object({
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+});
+route("get", "/support", "member", async (q, u) => {
+  const { page } = pageQuery.parse(q.query);
+  const where = admin(u) ? {} : { userId: u.id };
+  const [total, rows] = await db.$transaction([
+    db.supportTicket.count({ where }),
+    db.supportTicket.findMany({
+      where,
+      include: { supportMessages: { orderBy: { createdAt: "asc" } } },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+  return { total, rows };
+});
 route("post", "/support", "member", async (q, u) => {
   const body = str.parse(q.body.body),
     userId = u.id;
@@ -68,11 +81,12 @@ const settings = z
   })
   .partial();
 route("get", "/content", "public", async () =>
-  settings.parse(
-    Object.fromEntries(
+  settings.parse({
+    email: env.CONTACT_EMAIL || undefined,
+    ...Object.fromEntries(
       (await db.systemSetting.findMany()).map((s) => [s.key, s.value]),
     ),
-  ),
+  }),
 );
 route("post", "/admin/settings", "super", async (q, u) =>
   db.$transaction(async (t) => {
@@ -85,16 +99,53 @@ route("post", "/admin/settings", "super", async (q, u) =>
     await audit(t, u.id, "settings", "website");
   }),
 );
-route("get", "/admin/users", "admin", async () =>
-  (
-    await db.user.findMany({
+route("get", "/admin/users", "admin", async (req) => {
+  const { page, q, staff } = pageQuery
+    .extend({
+      q: z.string().trim().max(120).default(""),
+      staff: z.literal("1").optional(),
+    })
+    .parse(req.query);
+  const value = { contains: q, mode: "insensitive" as const };
+  const where = {
+    ...(staff
+      ? {
+          active: true,
+          userRoles: { some: { role: { name: "SUPPORT_EXECUTIVE" } } },
+        }
+      : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: value },
+            { email: value },
+            { mobile: value },
+            { userRoles: { some: { role: { name: value } } } },
+          ],
+        }
+      : {}),
+  };
+  const [total, users] = await db.$transaction([
+    db.user.count({ where }),
+    db.user.findMany({
+      where,
       select: {
         ...profile,
         userRoles: { select: { role: { select: { name: true } } } },
       },
-    })
-  ).map(({ userRoles, ...u }) => ({ ...u, role: userRoles[0]?.role.name })),
-);
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+    }),
+  ]);
+  return {
+    total,
+    rows: users.map(({ userRoles, ...u }) => ({
+      ...u,
+      role: userRoles[0]?.role.name,
+    })),
+  };
+});
 route("post", "/admin/users/:id", "admin", async (q, u) =>
   db.$transaction(async (t) => {
     const userId = id.parse(q.params.id);
@@ -169,32 +220,43 @@ route("get", "/admin/audit", "admin", async (q) =>
   }),
 );
 route("get", "/admin/export", "admin", async (_q, u, r) => {
-  const rows = await db.certificateApplication.findMany({
-    where: { status: { not: "DRAFT" } },
-    select: {
-      number: true,
-      status: true,
-      submitted: true,
-      paymentOrder: { select: { amount: true, status: true } },
-    },
-  });
   await audit(db, u.id, "export", "applications");
-  r.type("text/csv")
-    .attachment("applications.csv")
-    .send(
-      "Application,Status,Submitted,Paise,Payment\r\n" +
-        rows
-          .map((a) =>
-            [
-              a.number,
-              a.status,
-              a.submitted?.toISOString(),
-              a.paymentOrder?.amount,
-              a.paymentOrder?.status,
-            ].join(","),
-          )
-          .join("\r\n"),
+  r.type("text/csv").attachment("applications.csv");
+  r.write("Application,Status,Submitted,Paise,Payment,Gateway\r\n");
+  let cursor = "";
+  while (!r.destroyed) {
+    const batch = await db.certificateApplication.findMany({
+      where: { status: { not: "DRAFT" }, id: { gt: cursor } },
+      orderBy: { id: "asc" },
+      take: 500,
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        submitted: true,
+        paymentOrder: { select: { amount: true, status: true, gateway: true } },
+      },
+    });
+    if (!batch.length) break;
+    const csv = batch
+      .map((a) =>
+        [
+          a.number,
+          a.status,
+          a.submitted?.toISOString(),
+          a.paymentOrder?.amount,
+          a.paymentOrder?.status,
+          a.paymentOrder?.gateway,
+        ].join(","),
+      )
+      .join("\r\n");
+    await new Promise<void>((resolve, reject) =>
+      r.write(csv + "\r\n", (error) => (error ? reject(error) : resolve())),
     );
+    cursor = batch[batch.length - 1].id;
+    if (batch.length < 500) break;
+  }
+  r.end();
 });
 
 route("get", "/admin/stats", "admin", async () => {
@@ -205,17 +267,17 @@ route("get", "/admin/stats", "admin", async () => {
   });
   const counts = Object.fromEntries(groups.map((g) => [g.status, g._count]));
   const paid = await db.payment.aggregate({
-    where: { status: "SUCCESS" },
+    where: { status: "SUCCESS", order: { gateway: "RAZORPAY" } },
     _sum: { amount: true },
     _count: true,
   });
   const refunds = await db.refund.aggregate({
-    where: { status: "PROCESSED" },
+    where: { status: "PROCESSED", payment: { order: { gateway: "RAZORPAY" } } },
     _sum: { amount: true },
   });
   const trends = await db.$queryRaw`SELECT to_char(d,'DD Mon') AS "day",
 (SELECT count(*)::int FROM "CertificateApplication" WHERE submitted::date=d) applications,
-(SELECT count(*)::int FROM "Payment" WHERE "updatedAt"::date=d AND status='SUCCESS') payments,
+(SELECT count(*)::int FROM "Payment" p JOIN "PaymentOrder" o ON p."orderId"=o.id WHERE o.gateway='RAZORPAY' AND p."updatedAt"::date=d AND p.status='SUCCESS') payments,
 (SELECT count(*)::int FROM "IssuedCertificate" WHERE "createdAt"::date=d) certificates
 FROM generate_series(current_date-29,current_date,'1 day') d ORDER BY d`;
   return {

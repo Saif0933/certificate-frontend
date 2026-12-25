@@ -28,7 +28,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
-        NEXT_PUBLIC_STATIC_DEMO: ${NEXT_PUBLIC_STATIC_DEMO:-true}
+        NEXT_PUBLIC_STATIC_DEMO: ${NEXT_PUBLIC_STATIC_DEMO:-false}
     restart: unless-stopped
   proxy:
     image: nginx:alpine

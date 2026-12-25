@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { operation } from "./openapi";
 import { PrismaClient, Prisma } from "@prisma/client";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
@@ -29,6 +30,17 @@ if (
 export const redis = new Redis(config("REDIS_URL"), {
   maxRetriesPerRequest: null,
 });
+export const paymentMode = z
+  .enum(["demo", "razorpay"])
+  .parse(env.PAYMENT_MODE ?? "demo");
+if (paymentMode === "razorpay") {
+  for (const key of [
+    "RAZORPAY_ID",
+    "RAZORPAY_SECRET",
+    "RAZORPAY_WEBHOOK_SECRET",
+  ])
+    config(key);
+}
 export const random = () => crypto.randomBytes(32).toString("hex");
 export const digest = (s: string) =>
   crypto.createHash("sha256").update(s).digest("hex");
@@ -37,7 +49,7 @@ export function check(
   message = "Access denied",
   status = 403,
 ): asserts ok {
-  if (!ok) throw Object.assign(Error(message), { status });
+  if (!ok) throw Object.assign(Error(message), { status, publicMessage: true });
 }
 export const str = z.string().trim().min(1).max(2000),
   id = z.string().cuid();
@@ -78,7 +90,9 @@ export async function session(sid: string) {
     },
   });
   check(
-    s && s.expires > new Date() && s.user.active &&
+    s &&
+      s.expires > new Date() &&
+      s.user.active &&
       s.user.userRoles.length === 1 &&
       (s.user.verified || s.user.userRoles[0].role.name === "USER"),
     "Please sign in",
@@ -91,6 +105,7 @@ export async function session(sid: string) {
     email,
     name,
     mobile,
+    verified: s.user.verified,
     role: r.name,
     permissions: r.rolePermissions.map((p) => p.permission.name),
     sid,
@@ -111,6 +126,7 @@ app.set("trust proxy", Number(env.PROXY_HOPS || 0));
 app.use(
   helmet(),
   pino({
+    enabled: env.NODE_ENV !== "test",
     serializers: {
       req: (r) => ({ method: r.method, id: r.id }),
       res: (r) => ({ status: r.statusCode }),
@@ -143,6 +159,32 @@ app.use(
 );
 app.use("/api/auth", limit("auth:", 15));
 app.use("/api/verify", limit("lookup:", 20));
+app.post(
+  ["/api/registrations", "/api/registrations/:id/correct"],
+  limit("registration:", 30),
+);
+app.post(
+  [
+    "/api/applications/:id/file",
+    "/api/payments/:id/proof",
+    "/api/applications/:id/issue",
+  ],
+  limit("upload:", 30),
+);
+app.post(
+  [
+    "/api/applications/:id/order",
+    "/api/applications/:id/pay",
+    "/api/payments/verify",
+    "/api/refunds/:id",
+    "/api/applications/:id/reconcile",
+  ],
+  limit("checkout:", 30),
+);
+app.post(
+  ["/api/support", "/api/applications", "/api/applications/track"],
+  limit("submit:", 40),
+);
 export const endpoints: Record<string, any> = {};
 export function route(
   method: "get" | "post",
@@ -152,20 +194,7 @@ export function route(
   middleware?: express.RequestHandler,
 ) {
   const key = "/api" + path.replace(/:(\w+)/g, "{$1}");
-  (endpoints[key] ??= {})[method] = {
-    summary: access + " " + path,
-    parameters: Array.from(path.matchAll(/:(\w+)/g), (m) => ({
-      name: m[1],
-      in: "path",
-      required: true,
-      schema: { type: "string" },
-    })),
-    responses: {
-      200: { description: "Success" },
-      400: { description: "Invalid request" },
-      403: { description: "Access denied" },
-    },
-  };
+  (endpoints[key] ??= {})[method] = operation(method, path, access);
   app[method](
     "/api" + path,
     async (q, r, next) => {

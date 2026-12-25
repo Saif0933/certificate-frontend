@@ -204,6 +204,7 @@ model CertificateApplication {
   requestId                 String?
   /// Incremented only when the applicant resubmits a requested correction.
   registrationRevision      Int                        @default(0)
+  nextCallback              DateTime?
   status                    String                     @default("DRAFT")
   /// Service and pricing at the time of application, including fee and tax in paise.
   snapshot                  Json
@@ -226,6 +227,7 @@ model CertificateApplication {
   @@index([userId, serviceId, status])
   @@index([serviceId])
   @@index([status, createdAt])
+  @@index([status, nextCallback])
   @@index([assigneeId])
 }
 
@@ -443,6 +445,7 @@ model Payment {
   method         PaymentMethod?
   paidAt         DateTime?
   failureCode    String?
+  proofRejection String?
   /// Display metadata only. Never persist full card numbers, CVVs, PINs or OTPs.
   cardholderName String?        @db.VarChar(60)
   cardLast4      String?        @db.VarChar(4)
@@ -483,6 +486,7 @@ model Refund {
   paymentId String   @unique
   payment   Payment  @relation(fields: [paymentId], references: [id])
   provider  String?  @unique
+  attempt   Int      @default(0)
   amount    Int
   status    String
 
@@ -517,6 +521,12 @@ model CertificateDownloadLog {
 
   @@index([certificateId])
   @@index([userId])
+}
+
+model StorageCleanup {
+  path String @id
+  dueAt DateTime
+  @@index([dueAt])
 }
 
 model Notification {

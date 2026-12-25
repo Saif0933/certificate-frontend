@@ -38,6 +38,7 @@ export type Order = {
     updatedAt: Timestamp;
     paidAt: Timestamp | null;
     failureCode: string | null;
+    proofRejection?: string | null;
     bankReference: string | null;
     cardholderName: string | null;
     cardLast4: string | null;

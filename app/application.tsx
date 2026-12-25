@@ -1,29 +1,20 @@
 import { ApplicantForm, ApplicantSummary } from "./applicant";
 import type { Applicant } from "../shared/applicant";
 import { useState } from "react";
-import { useData, post, get, run, label, date, money, Load } from "./client";
+import { useData, post, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
 import { demo } from "./demo";
 import { portalUrl } from "./registration-options";
 import { RegistrationForm, registrationFields } from "./registration-form";
-import { DemoCheckout } from "./demo-checkout";
+import dynamic from "next/dynamic";
+import { Download } from "./download";
+import { useSearchDelay } from "./client";
+const DemoCheckout = dynamic(
+  () => import("./demo-checkout").then((m) => m.DemoCheckout),
+  { loading: () => <p role="status">Loading test checkout…</p> },
+);
 import { PaymentProof } from "./payment-proof";
 import { Sample } from "./samples";
-export function Download({ path, title }: any) {
-  return (
-    <button
-      type="button"
-      className="outlineBtn"
-      onClick={() =>
-        run(async () => {
-          location.assign((await get(path)).url);
-        }, "")
-      }
-    >
-      {title}
-    </button>
-  );
-}
 export function Answers({ a, data }: any) {
   return (
     <div className="stack">
@@ -252,7 +243,17 @@ async function pay(base: string, onPaid: () => void) {
 }
 function Review({ base, a, user }: any) {
   const admin = user.role !== "SUPPORT_EXECUTIVE",
-    staff = useData(admin ? "/admin/users" : ""),
+    [term, search] = useState(""),
+    [page, setPage] = useState(1),
+    query = useSearchDelay(term),
+    staff = useData(
+      admin
+        ? "/admin/users?staff=1&page=" +
+            page +
+            "&q=" +
+            encodeURIComponent(query)
+        : "",
+    ),
     [remarks, set] = useState("");
   const actions: Record<string, string[]> = {
     SUBMITTED: ["UNDER_REVIEW"],
@@ -266,13 +267,37 @@ function Review({ base, a, user }: any) {
     USER_CONFIRMED: ["PAYMENT_PENDING", "REJECTED"],
     PAID_PENDING_APPROVAL: ["APPROVED", "ACTION_REQUIRED", "REJECTED"],
   };
-  const agents = staff.data?.filter(
+  const agents = staff.data?.rows.filter(
     (x: any) => x.role === "SUPPORT_EXECUTIVE" && x.active,
   );
   return (
     <section className="panel stack">
       <h3>Review and follow-up</h3>
       <a href={"tel:" + a.user.mobile}>Call {a.user.mobile}</a>
+      {admin && (
+        <>
+          <label>
+            Search support staff
+            <input
+              type="search"
+              value={term}
+              maxLength={120}
+              onChange={(e) => {
+                search(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <div className="actions">
+            {page > 1 && (
+              <button onClick={() => setPage(page - 1)}>Previous staff</button>
+            )}
+            {page * 10 < staff.data?.total && (
+              <button onClick={() => setPage(page + 1)}>More staff</button>
+            )}
+          </div>
+        </>
+      )}
       {agents?.length > 0 && (
         <Form
           fields={{ staffId: ["Assign to", agents] }}
@@ -358,35 +383,39 @@ function Review({ base, a, user }: any) {
           </div>
         </>
       )}
-      {admin && ["APPROVED", "CERTIFICATE_ISSUED"].includes(a.status) && (
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            run(() => post(base + "/issue", data));
-          }}
-        >
-          <label>
-            Official PDF (leave empty to generate)
-            <input name="file" type="file" accept=".pdf" />
-          </label>
-          <label>
-            <input name="authority" required type="checkbox" />I am authorized
-            by the issuer to issue this credential.
-          </label>
-          <button>
-            {a.status === "APPROVED"
-              ? "Issue certificate"
-              : "Reissue and revoke previous"}
+      {admin &&
+        a.paymentOrder?.gateway !== "DEMO" &&
+        ["APPROVED", "CERTIFICATE_ISSUED"].includes(a.status) && (
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              run(() => post(base + "/issue", data));
+            }}
+          >
+            <label>
+              Official PDF (leave empty to generate)
+              <input name="file" type="file" accept=".pdf" />
+            </label>
+            <label>
+              <input name="authority" required type="checkbox" />I am authorized
+              by the issuer to issue this credential.
+            </label>
+            <button>
+              {a.status === "APPROVED"
+                ? "Issue certificate"
+                : "Reissue and revoke previous"}
+            </button>
+          </form>
+        )}
+      {admin &&
+        a.paymentOrder?.gateway === "RAZORPAY" &&
+        a.paymentMode === "razorpay" && (
+          <button onClick={() => run(() => post(base + "/reconcile"))}>
+            Reconcile payment
           </button>
-        </form>
-      )}
-      {admin && a.paymentOrder && (
-        <button onClick={() => run(() => post(base + "/reconcile"))}>
-          Reconcile payment
-        </button>
-      )}
+        )}
     </section>
   );
 }
@@ -402,6 +431,21 @@ export default function Application({ appId, user }: any) {
     (a?.applicationFieldResponses || []).map((x: any) => [x.key, x.value]),
   );
   const submittedFields = a?.snapshot.registrationPath && registrationFields(a);
+  const registrationSummary = submittedFields ? (
+    <details>
+      <summary>Submitted registration details</summary>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+        {Object.entries(submittedFields).map(([name, value]) =>
+          value ? (
+            <div key={name}>
+              <dt className="font-semibold">{name}</dt>
+              <dd>{String(value)}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </details>
+  ) : null;
   if (owner && submittedFields && a.status === "ACTION_REQUIRED") {
     return (
       <RegistrationForm
@@ -433,7 +477,17 @@ export default function Application({ appId, user }: any) {
           refresh={() => q.refetch()}
         />
       );
-    if (demo) return <DemoCheckout application={a} base={base} />;
+    if (
+      demo ||
+      a.paymentOrder?.gateway === "DEMO" ||
+      (!a.paymentOrder && a.paymentMode === "demo")
+    )
+      return (
+        <div className="stack">
+          <DemoCheckout application={a} base={base} />
+          {registrationSummary}
+        </div>
+      );
   }
   return (
     <Load query={q}>
@@ -463,6 +517,12 @@ export default function Application({ appId, user }: any) {
                 {a.number}.
               </p>
             </div>
+          )}
+          {!demo && a.paymentOrder?.gateway === "DEMO" && (
+            <p role="status">
+              Demo payment · No money was charged. This application cannot issue
+              an official certificate.
+            </p>
           )}
           {demo && a.paymentOrder?.status === "SUCCESS" && (
             <div
@@ -500,19 +560,7 @@ export default function Application({ appId, user }: any) {
               </a>
             </div>
           ) : submittedFields ? (
-            <details>
-              <summary>Submitted registration details</summary>
-              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                {Object.entries(submittedFields).map(([name, value]) =>
-                  value ? (
-                    <div key={name}>
-                      <dt className="font-semibold">{name}</dt>
-                      <dd>{String(value)}</dd>
-                    </div>
-                  ) : null,
-                )}
-              </dl>
-            </details>
+            registrationSummary
           ) : owner && ["DRAFT", "ACTION_REQUIRED"].includes(a.status) ? (
             <Wizard key={appId} a={a} base={base} values={values} />
           ) : (

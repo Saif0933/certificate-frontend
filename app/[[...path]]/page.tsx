@@ -15,22 +15,32 @@ import {
 } from "../home";
 import { Auth, Info, Service, Verify } from "../forms";
 import { isRegistrationPath } from "../registration-options";
-import { RegistrationForm } from "../registration-form";
+import dynamic from "next/dynamic";
 import { Updates } from "../support";
 import { Contact } from "../contact";
 import { SOP } from "../sop";
 import { TrackApplication } from "../track-application";
 import { Welcome } from "../welcome";
-import Dashboard from "../dashboard";
+const loading = () => (
+  <div className="wrap py-8" role="status">
+    Loading…
+  </div>
+);
+const Dashboard = dynamic(() => import("../dashboard"), { loading });
+const RegistrationForm = dynamic(
+  () => import("../registration-form").then((m) => m.RegistrationForm),
+  { loading },
+);
 function Portal() {
   const [login, setLogin] = useState<{ service?: string } | null>({});
   const path = usePathname(),
     [, page, code, key] = path.split("/"),
     user = useData("/me");
-  const contact = ["/contact", "/support", "/dashboard/support"].includes(path);
+  const contact = ["/contact", "/support"].includes(path);
   const publicPage =
     contact ||
     [
+      "verify",
       "sop",
       "track-application",
       "login",
@@ -42,6 +52,14 @@ function Portal() {
       "privacy",
       "refunds",
     ].includes(page);
+  if (!publicPage && user.isError)
+    return (
+      <main className="wrap stack">
+        <h1>Unable to connect</h1>
+        <p>Check your connection and try again.</p>
+        <button onClick={() => user.refetch()}>Retry</button>
+      </main>
+    );
   if (!publicPage && !user.data) {
     function dismiss() {
       if (path !== "/") window.history.replaceState(null, "", "/");

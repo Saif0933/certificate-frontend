@@ -13,11 +13,24 @@ app.get("/api/openapi.json", (_q, r) =>
   r.json({
     openapi: "3.0.3",
     info: { title: "Udyamseva", version: "1" },
+    components: {
+      securitySchemes: {
+        access: { type: "apiKey", in: "cookie", name: "access" },
+        refresh: { type: "apiKey", in: "cookie", name: "refresh" },
+      },
+    },
     paths: endpoints,
   }),
 );
 const errors: ErrorRequestHandler = (e, _q, r, _next) => {
-  if (env.NODE_ENV === "test" && !e.status && !e.code) console.error(e.message);
+  if (r.headersSent) return _next(e);
+  if (
+    env.NODE_ENV === "test" &&
+    !(e instanceof ZodError) &&
+    !e.status &&
+    !e.code
+  )
+    console.error(e.message);
   const z = e instanceof ZodError;
   const status = z
     ? 400
@@ -31,15 +44,17 @@ const errors: ErrorRequestHandler = (e, _q, r, _next) => {
   r.status(status).json({
     error: z
       ? e.issues.map((i) => i.path.join(".") + " " + i.message).join(", ")
-      : status === 409
-        ? "Record already exists or has changed"
-        : status === 404
-          ? "Record unavailable"
-          : status >= 500
-            ? "Service unavailable"
-            : e.type
-              ? "Invalid request"
-              : e.message,
+      : e.publicMessage && (status < 500 || status === 503)
+        ? e.message
+        : status === 409
+          ? "Record already exists or has changed"
+          : status === 404
+            ? "Record unavailable"
+            : status >= 500
+              ? "Service unavailable"
+              : e.type
+                ? "Invalid request"
+                : e.message,
   });
 };
 app.use(errors);

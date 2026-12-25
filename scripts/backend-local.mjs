@@ -29,6 +29,7 @@ Object.assign(env, {
   SMTP_URL: "smtp://127.0.0.1:51025",
   CLAM_HOST: "127.0.0.1",
   NEXT_PUBLIC_STATIC_DEMO: "false",
+  PAYMENT_MODE: "demo",
   IMPORT_REGISTRATIONS: "yes",
   IMPORT_REFERENCE: "no",
   ADMIN_EMAIL: "",

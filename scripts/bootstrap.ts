@@ -6,6 +6,15 @@ import { protect } from "../api/secrets";
 async function main() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw Error("Run interactively in a private terminal");
+  if (process.argv.includes("--local")) {
+    const password = process.env.POSTGRES_PASSWORD;
+    if (!password || process.env.NODE_ENV === "production")
+      throw Error("Local development credentials required");
+    process.env.DATABASE_URL =
+      "postgresql://postgres:" +
+      encodeURIComponent(password) +
+      "@127.0.0.1:55438/certify";
+  }
   const db = new PrismaClient(),
     io = createInterface({ input: process.stdin, output: process.stdout });
   try {

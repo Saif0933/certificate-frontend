@@ -1,12 +1,14 @@
 FROM node:22-bookworm-slim
 WORKDIR /srv
 COPY package*.json ./
-RUN npm ci
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN npm ci && npx prisma generate
+COPY api/registration-details.ts ./api/registration-details.ts
 COPY app ./app
 COPY shared ./shared
 COPY public ./public
 COPY next.config.mjs tsconfig.json postcss.config.mjs ./
-ARG NEXT_PUBLIC_STATIC_DEMO=true
+ARG NEXT_PUBLIC_STATIC_DEMO=false
 ENV NEXT_PUBLIC_STATIC_DEMO=$NEXT_PUBLIC_STATIC_DEMO
 ENV API_ORIGIN=http://api:4000 NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && chown -R node:node /srv/.next

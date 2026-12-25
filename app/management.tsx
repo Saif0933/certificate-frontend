@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { Form, saved } from "./forms";
-import { useData, Load, date, post, run } from "./client";
+import { pageSize } from "../shared/admin";
+import { useSearchDelay, useData, Load, date, post, run } from "./client";
 export function Management({ page, user }: any) {
   const [term, set] = useState(""),
     [offset, skip] = useState(0);
+  const query = useSearchDelay(term);
+  const current = 1 + offset / pageSize;
   const q = useData(
     (
       {
-        users: "/admin/users",
+        users:
+          "/admin/users?page=" + current + "&q=" + encodeURIComponent(query),
         audit: "/admin/audit?offset=" + offset,
         settings: "/content",
         notifications: "/notifications",
-        support: "/support",
+        support: "/support?page=" + current,
       } as any
     )[page] || "",
   );
@@ -20,7 +24,7 @@ export function Management({ page, user }: any) {
       ? "/admin/permissions"
       : "",
   );
-  const rows = Array.isArray(q.data) ? q.data : [];
+  const rows: any[] = Array.isArray(q.data) ? q.data : (q.data?.rows ?? []);
   if (page === "reports")
     return (
       <a href="/api/admin/export" className="btn">
@@ -81,117 +85,127 @@ export function Management({ page, user }: any) {
             <input
               placeholder="Search users or roles"
               aria-label="Search users or roles"
-              onChange={(e) => set(e.target.value)}
+              maxLength={120}
+              onChange={(e) => {
+                set(e.target.value);
+                skip(0);
+              }}
             />
           )}
           {!rows.length && (
             <p>No {page === "support" ? "support tickets" : page} yet.</p>
           )}
-          {rows
-            .filter((x) =>
-              JSON.stringify(x).toLowerCase().includes(term.toLowerCase()),
-            )
-            .map((x: any) => (
-              <div key={x.id} className="panel stack">
-                {page === "notifications" ? (
-                  <>
-                    <p>
-                      {date(x.createdAt)} · {x.message}
-                    </p>
-                    {!x.read && (
-                      <button
-                        onClick={() =>
-                          run(() => post("/notifications/" + x.id))
-                        }
-                      >
-                        Mark read
-                      </button>
-                    )}
-                  </>
-                ) : page === "audit" ? (
+          {rows.map((x: any) => (
+            <div key={x.id} className="panel stack">
+              {page === "notifications" ? (
+                <>
                   <p>
-                    {date(x.createdAt)} · {x.actor} · {x.action} · {x.target}
+                    {date(x.createdAt)} · {x.message}
                   </p>
-                ) : page === "users" ? (
-                  <>
-                    <p>
-                      {x.name} · {x.email} · {x.role} ·{" "}
-                      {x.active ? "Active" : "Disabled"}
-                    </p>
-                    {x.id !== user.id &&
-                      (user.role === "SUPER_ADMIN" || x.role === "USER") && (
-                        <details>
-                          <summary>Manage account</summary>
-                          <Form
-                            initial={{
-                              active: x.active,
-                              ...(user.role === "SUPER_ADMIN"
-                                ? { role: x.role }
-                                : {}),
-                            }}
-                            fields={{
-                              active: ["Active", "checkbox", true],
-                              ...(user.role === "SUPER_ADMIN"
-                                ? {
-                                    role: [
-                                      "Role",
-                                      [
-                                        "USER",
-                                        "SUPPORT_EXECUTIVE",
-                                        "ADMIN",
-                                        "SUPER_ADMIN",
-                                      ],
+                  {!x.read && (
+                    <button
+                      onClick={() => run(() => post("/notifications/" + x.id))}
+                    >
+                      Mark read
+                    </button>
+                  )}
+                </>
+              ) : page === "audit" ? (
+                <p>
+                  {date(x.createdAt)} · {x.actor} · {x.action} · {x.target}
+                </p>
+              ) : page === "users" ? (
+                <>
+                  <p>
+                    {x.name} · {x.email} · {x.role} ·{" "}
+                    {x.active ? "Active" : "Disabled"}
+                  </p>
+                  {x.id !== user.id &&
+                    (user.role === "SUPER_ADMIN" || x.role === "USER") && (
+                      <details>
+                        <summary>Manage account</summary>
+                        <Form
+                          initial={{
+                            active: x.active,
+                            ...(user.role === "SUPER_ADMIN"
+                              ? { role: x.role }
+                              : {}),
+                          }}
+                          fields={{
+                            active: ["Active", "checkbox", true],
+                            ...(user.role === "SUPER_ADMIN"
+                              ? {
+                                  role: [
+                                    "Role",
+                                    [
+                                      "USER",
+                                      "SUPPORT_EXECUTIVE",
+                                      "ADMIN",
+                                      "SUPER_ADMIN",
                                     ],
-                                    mfa: [
-                                      "New staff TOTP secret (base32)",
-                                      "password",
-                                      true,
-                                    ],
-                                  }
-                                : {}),
-                            }}
-                            submit={async (data: any) => {
-                              await post("/admin/users/" + x.id, data);
-                              saved();
-                            }}
-                          />
-                        </details>
-                      )}
-                  </>
-                ) : (
-                  <>
-                    <h3>{x.subject}</h3>
-                    {x.supportMessages.map((m: any) => (
-                      <p key={m.id}>
-                        {m.userId === user.id
-                          ? "You"
-                          : m.userId === x.userId
-                            ? "Applicant"
-                            : "Support"}{" "}
-                        · {date(m.createdAt)}
-                        <br />
-                        {m.body}
-                      </p>
-                    ))}
-                    {x.closed ? (
-                      "Closed"
-                    ) : (
-                      <Form
-                        fields={{
-                          body: ["Reply", "textarea"],
-                          closed: ["Close ticket", "checkbox", true],
-                        }}
-                        action="Send"
-                        submit={async (data: any) => {
-                          await post("/support", { ...data, id: x.id });
-                          saved();
-                        }}
-                      />
+                                  ],
+                                  mfa: [
+                                    "New staff TOTP secret (base32)",
+                                    "password",
+                                    true,
+                                  ],
+                                }
+                              : {}),
+                          }}
+                          submit={async (data: any) => {
+                            await post("/admin/users/" + x.id, data);
+                            saved();
+                          }}
+                        />
+                      </details>
                     )}
-                  </>
-                )}
-              </div>
-            ))}
+                </>
+              ) : (
+                <>
+                  <h3>{x.subject}</h3>
+                  {x.supportMessages.map((m: any) => (
+                    <p key={m.id}>
+                      {m.userId === user.id
+                        ? "You"
+                        : m.userId === x.userId
+                          ? "Applicant"
+                          : "Support"}{" "}
+                      · {date(m.createdAt)}
+                      <br />
+                      {m.body}
+                    </p>
+                  ))}
+                  {x.closed ? (
+                    "Closed"
+                  ) : (
+                    <Form
+                      fields={{
+                        body: ["Reply", "textarea"],
+                        closed: ["Close ticket", "checkbox", true],
+                      }}
+                      action="Send"
+                      submit={async (data: any) => {
+                        await post("/support", { ...data, id: x.id });
+                        saved();
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+          {["users", "support"].includes(page) && (
+            <div className="actions">
+              {offset > 0 && (
+                <button onClick={() => skip(offset - pageSize)}>
+                  Previous
+                </button>
+              )}
+              {offset + pageSize < q.data?.total && (
+                <button onClick={() => skip(offset + pageSize)}>Next</button>
+              )}
+            </div>
+          )}
           {page === "audit" && (
             <div className="actions">
               {offset > 0 && (

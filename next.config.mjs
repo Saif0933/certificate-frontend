@@ -4,7 +4,7 @@ export default {
   poweredByHeader: false,
   devIndicators: false,
   async rewrites() {
-    if (process.env.NEXT_PUBLIC_STATIC_DEMO !== "false") return [];
+    if (process.env.NEXT_PUBLIC_STATIC_DEMO === "true") return [];
     return [
       {
         source: "/api/:path*",

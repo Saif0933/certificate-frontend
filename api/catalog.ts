@@ -1,4 +1,4 @@
-import { route, db, str, id, audit } from "./core";
+import { route, db, str, id, audit, paymentMode } from "./core";
 import { z } from "zod";
 import { RegistrationPath } from "@prisma/client";
 export const include = {
@@ -55,11 +55,13 @@ const service = z.object({
   fields: z.array(field).max(80),
 });
 route("get", "/services", "public", async () =>
-  db.certificateService.findMany({
-    where: { active: true },
-    include: { category: true },
-    orderBy: { createdAt: "asc" },
-  }),
+  (
+    await db.certificateService.findMany({
+      where: { active: true },
+      include: { category: true },
+      orderBy: { createdAt: "asc" },
+    })
+  ).map((service) => ({ ...service, paymentMode })),
 );
 route("get", "/services/:code", "public", async (q) =>
   db.certificateService.findFirstOrThrow({

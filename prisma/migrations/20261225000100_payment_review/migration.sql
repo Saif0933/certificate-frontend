@@ -1,0 +1,2 @@
+ALTER TABLE "Payment" ADD COLUMN "proofRejection" TEXT;
+ALTER TABLE "Refund" ADD COLUMN "attempt" INTEGER NOT NULL DEFAULT 0;

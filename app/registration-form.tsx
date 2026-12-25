@@ -652,6 +652,7 @@ export function RegistrationForm({
       s.registrationPath && registrationPaths[s.registrationPath] === path,
   );
   const canPay = demo || !!service;
+  const testPayment = demo || service?.paymentMode === "demo";
 
   async function checkout() {
     if ((!canPay && !correction) || busy || !review || !form.current) return;
@@ -761,15 +762,25 @@ export function RegistrationForm({
                   ))}
                 </dl>
               </Section>
+              {services.isError && (
+                <p role="alert">
+                  Could not load checkout.{" "}
+                  <button onClick={() => services.refetch()}>Try again</button>
+                </p>
+              )}
               {canPay && (
                 <div className={styles.payment}>
                   <div>
                     <h3>
-                      {demo ? "Test checkout" : "Optional private assistance"}
+                      {testPayment
+                        ? "Test checkout"
+                        : "Optional private assistance"}
                     </h3>
                     <p>
-                      {demo
-                        ? "No money will be charged."
+                      {testPayment
+                        ? demo
+                          ? "No money will be charged."
+                          : "No money will be charged. Your application and document will be saved on the server. Use fictional details only."
                         : "Continuing to payment sends your details and any supporting document to Udyamseva. The fee includes tax."}{" "}
                       Udyam registration is free on the official portal.
                     </p>

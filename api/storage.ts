@@ -1,4 +1,4 @@
-import { config, env, check, random } from "./core";
+import { config, env, check, random, db } from "./core";
 import {
   S3Client,
   PutObjectCommand,
@@ -74,6 +74,10 @@ export async function put(Body: Buffer, ContentType = "application/pdf") {
       : ContentType === "image/jpeg"
         ? ".jpg"
         : ".png");
+  // A committed document or certificate removes this entry in its own transaction.
+  await db.storageCleanup.create({
+    data: { path: Key, dueAt: new Date(Date.now() + 3600000) },
+  });
   await client.send(
     new PutObjectCommand({
       Bucket: config("S3_BUCKET"),

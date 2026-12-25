@@ -30,7 +30,11 @@ const account = {
   ...profile,
   createdAt: true,
   userRoles: { select: { role: { select: { name: true } } } },
-  _count: { select: { certificateApplications: true } },
+  _count: {
+    select: {
+      certificateApplications: { where: { status: { not: "DRAFT" } } },
+    },
+  },
 } satisfies Prisma.UserSelect;
 
 function present({
@@ -65,6 +69,7 @@ const order = {
       createdAt: true,
       updatedAt: true,
       failureCode: true,
+      proofRejection: true,
       cardholderName: true,
       cardLast4: true,
       bankReference: true,
@@ -117,7 +122,7 @@ route(
 route("get", "/admin/records/summary", "admin", async (): Promise<Summary> => {
   const [users, applications, collected, pending] = await db.$transaction([
     db.user.count(),
-    db.certificateApplication.count(),
+    db.certificateApplication.count({ where: { status: { not: "DRAFT" } } }),
     db.payment.aggregate({
       where: {
         status: "SUCCESS",
@@ -265,6 +270,7 @@ route(
         lastLoginAt: true,
         updatedAt: true,
         certificateApplications: {
+          where: { status: { not: "DRAFT" } },
           orderBy: { createdAt: "desc" },
           select: {
             id: true,

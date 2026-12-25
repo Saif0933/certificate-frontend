@@ -15,6 +15,8 @@ export function ProofReview({
   const [url, setUrl] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [rejected, setRejected] = useState(false);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
   const image = useQuery<Blob>({
@@ -37,6 +39,26 @@ export function ProofReview({
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [image.data]);
+  async function reject() {
+    if (!reason.trim() || busy || verified || proof.verifiedAt) return;
+    setBusy(true);
+    setError("");
+    try {
+      await post("/admin/payment-proofs/" + proof.id + "/reject", {
+        reason: reason.trim(),
+      });
+      setRejected(true);
+      client.removeQueries({ queryKey: ["payment-proof", proof.id] });
+      await client.invalidateQueries({ queryKey: ["admin"] });
+    } catch {
+      setError(
+        "Unable to request a replacement. Refresh and check the current screenshot.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (rejected) return <p role="status">Replacement requested</p>;
   async function verify() {
     if (!loaded || busy || verified || proof.verifiedAt) return;
     setBusy(true);
@@ -82,6 +104,33 @@ export function ProofReview({
         </>
       )}
       {error && <p role="alert">{error}</p>}
+      {!demo &&
+        !verified &&
+        !proof.verifiedAt &&
+        attempt.status === "PENDING" && (
+          <details>
+            <summary>Request a new screenshot</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                reject();
+              }}
+            >
+              <label>
+                Reason visible to applicant
+                <textarea
+                  required
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+              <button disabled={busy || !reason.trim()}>
+                Reject screenshot and notify
+              </button>
+            </form>
+          </details>
+        )}
       {verified || proof.verifiedAt ? (
         <p role="status">
           Payment verified

@@ -196,7 +196,11 @@ function Transactions({
           {t.proof ? (
             <ProofReview key={t.proof.id} attempt={t} />
           ) : t.paidAt && t.status === "PENDING" ? (
-            <p>Waiting for the user to upload a screenshot.</p>
+            <p>
+              {t.proofRejection
+                ? "Replacement requested · " + t.proofRejection
+                : "Waiting for the user to upload a screenshot."}
+            </p>
           ) : null}
           {t.refund && (
             <>

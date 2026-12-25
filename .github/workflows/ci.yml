@@ -18,6 +18,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       ORIGIN: http://localhost:3108
       IMPORT_REFERENCE: 'yes'
+      PAYMENT_MODE: demo
       INTEGRATION: '1'
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +30,10 @@ jobs:
       - run: echo "MFA_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: npm ci && npx prisma generate && npm run migrate && npm run seed
       - run: npm run lint && npm test && npm run build
+      - run: NEXT_PUBLIC_STATIC_DEMO=true npm run build
       - run: npx playwright install --with-deps chromium
       - run: |
-          npm run api &
-          npm start &
+          NEXT_PUBLIC_STATIC_DEMO=true npm start &
           curl --retry 15 --retry-connrefused http://localhost:3108
           npm run e2e
       - run: docker build -f Dockerfile.web . && docker build -f Dockerfile.api .

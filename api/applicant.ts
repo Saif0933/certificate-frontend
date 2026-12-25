@@ -31,7 +31,7 @@ export const completeApplicant = draftApplicant.superRefine((raw, ctx) => {
       error("Enter a valid email address");
     if (f.choices && !f.choices.includes(v)) error("Choose a valid option");
     if (f.type === "date") {
-      if (!z.string().date().safeParse(v) || v > today())
+      if (!z.string().date().safeParse(v).success || v > today())
         error("Enter a valid date up to today");
       const start = data[startKeys[f.key]];
       if (start && v < start)

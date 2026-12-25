@@ -139,7 +139,7 @@ function Overview({ name }: { name: string }) {
     queryKey: ["admin", tab, q, status, page],
     refetchInterval: tab === "payments" ? 15000 : false,
     gcTime: 0,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       demo
         ? (await import("./preview")).list(tab, q, status, page)
         : get(
@@ -147,6 +147,7 @@ function Overview({ name }: { name: string }) {
               tab +
               "?" +
               new URLSearchParams({ q, status, page: String(page) }),
+            signal,
           ),
   });
   const total = results.data?.total ?? 0;
@@ -315,6 +316,9 @@ function Overview({ name }: { name: string }) {
                           <>
                             <td>
                               <strong>{row.provider}</strong>
+                              {row.gateway === "DEMO" && (
+                                <small>Demo · No charge</small>
+                              )}
                               <small>{formatDate(row.createdAt)}</small>
                             </td>
                             <td>

@@ -21,6 +21,15 @@ test.runIf(process.env.INTEGRATION === "1")(
         .set("Origin", origin)
         .set("X-Portal", "1")
         .set("Cookie", cookie);
+    const spec = await http.get("/api/openapi.json").expect(200);
+    expect(
+      spec.body.paths["/api/registrations"].post.requestBody.content[
+        "multipart/form-data"
+      ].schema.properties.file.format,
+    ).toBe("binary");
+    expect(
+      spec.body.paths["/api/applications/{id}/pay"].post.responses["409"],
+    ).toBeTruthy();
     const password = random(),
       email = random() + "@example.test",
       mobile = "1234567890";
@@ -81,6 +90,11 @@ test.runIf(process.env.INTEGRATION === "1")(
       admin = await login(staff, totp.generate());
     await http.get("/api/admin/stats").set("Cookie", owner).expect(403);
     await http.get("/api/admin/stats").set("Cookie", admin).expect(200);
+    await http
+      .get("/api/admin/export")
+      .set("Cookie", admin)
+      .expect("Content-Type", /csv/)
+      .expect(200);
     for (const path of [
       "summary",
       "users",
@@ -103,6 +117,16 @@ test.runIf(process.env.INTEGRATION === "1")(
     expect(accounts.body.total).toBe(1);
     expect(accounts.body.rows[0].id).toBe(user.id);
     expect(accounts.text).not.toMatch(/"password"|"mfa"|"refreshSessions"/);
+    await http.get("/api/admin/users?page=0").set("Cookie", admin).expect(400);
+    await http.get("/api/admin/users?staff=1").set("Cookie", admin).expect(200);
+    await post("/support", owner)
+      .send({ subject: "Test ticket", body: "Please help" })
+      .expect(200);
+    const tickets = await http
+      .get("/api/support?page=1")
+      .set("Cookie", owner)
+      .expect(200);
+    expect(tickets.body.total).toBe(1);
     const s = await db.certificateService.findUniqueOrThrow({
       where: { code: "training" },
     });
@@ -121,6 +145,7 @@ test.runIf(process.env.INTEGRATION === "1")(
     };
     for (const extra of [
       { birthDate: "2099-01-01" },
+      { birthDate: "2001-02-29" },
       { postal: "000" },
       { workStart: "2022-01-01", workEnd: "2020-01-01" },
     ]) {
@@ -148,6 +173,22 @@ test.runIf(process.env.INTEGRATION === "1")(
     expect(draft.body.snapshot.applicant).toEqual(applicant);
     expect(draft.body.user.name).toBe("Test applicant");
     expect(draft.body.status).toBe("DRAFT");
+    expect(
+      (await records("users/" + user.id).expect(200)).body.records,
+    ).toHaveLength(0);
+    const list = await http
+      .get(
+        "/api/applications?page=1&q=" +
+          encodeURIComponent(s.name.toLowerCase()),
+      )
+      .set("Cookie", owner)
+      .expect(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.rows[0].snapshot.applicant).toBeUndefined();
+    await http
+      .get("/api/applications?view=callbacks")
+      .set("Cookie", admin)
+      .expect(200);
     const tracking = { number: " " + draft.body.number.toLowerCase() + " " };
     await post("/applications/track").send(tracking).expect(401);
     await post("/applications/track", admin)
@@ -329,6 +370,12 @@ test.runIf(process.env.INTEGRATION === "1")(
     await post(proofPath, owner)
       .attach("file", png, "duplicate.png")
       .expect(409);
+    await post("/admin/payment-proofs/" + first.body.id + "/reject", owner)
+      .send({ reason: "test" })
+      .expect(403);
+    await post("/admin/payment-proofs/" + first.body.id + "/reject", admin)
+      .send({ reason: " " })
+      .expect(400);
     const second = await post(proofPath, owner)
       .field("previousId", first.body.id)
       .attach("file", png, "updated.png")
@@ -601,28 +648,54 @@ test.runIf(process.env.INTEGRATION === "1")(
           .get("/api" + detail)
           .set("Cookie", other)
           .expect(404);
-        const amount = s.fee + s.tax;
-        await db.certificateApplication.update({
-          where: { id: item.id },
-          data: {
-            status: "PAID_PENDING_APPROVAL",
-            paymentOrder: {
-              create: {
-                status: "SUCCESS",
-                amount,
-                provider: random(),
-                payments: {
-                  create: {
-                    provider: random(),
-                    amount,
-                    status: "SUCCESS",
-                    paidAt: new Date(),
-                  },
-                },
-              },
+        await post(detail + "/pay", other)
+          .send({ method: "UPI" })
+          .expect(404);
+        await post(detail + "/pay", owner)
+          .send({ method: "UPI", amount: 1 })
+          .expect(400);
+        const pay = () =>
+          post(detail + "/pay", owner)
+            .send({ method: "UPI" })
+            .expect(200);
+        const [one, two] = await Promise.all([pay(), pay()]);
+        expect(one.body).toEqual(two.body);
+        const payPath = "/payments/" + one.body.id;
+        const uploadProof = () =>
+          post(payPath + "/proof", owner)
+            .attach("file", png, "test.png")
+            .expect(200);
+        const uploaded = await uploadProof();
+        const oldPath = "/admin/payment-proofs/" + uploaded.body.id;
+        await post(oldPath + "/reject", admin)
+          .send({ reason: "Unclear reference" })
+          .expect(200);
+        await post(oldPath + "/verify", admin).expect(404);
+        const after = await http
+          .get("/api" + detail)
+          .set("Cookie", owner)
+          .expect(200);
+        expect(after.body.paymentOrder).toMatchObject({
+          gateway: "DEMO",
+          amount: s.fee + s.tax,
+          payments: [
+            {
+              proof: null,
+              proofRejection: "Unclear reference",
+              status: "PENDING",
             },
-          },
+          ],
         });
+        const next = await uploadProof();
+        await post(
+          "/admin/payment-proofs/" + next.body.id + "/verify",
+          admin,
+        ).expect(200);
+        await http
+          .get("/api" + payPath + "/receipt")
+          .set("Cookie", owner)
+          .expect("Content-Type", /pdf/)
+          .expect(200);
         const requestChanges = () =>
           post(detail + "/status", admin)
             .send({ status: "ACTION_REQUIRED", remarks: "Check name" })
@@ -653,7 +726,33 @@ test.runIf(process.env.INTEGRATION === "1")(
         await requestChanges();
         await correct(owner).expect(409);
         await correct(owner, "1").expect(200);
-        if (registrationPath === "NEW_REGISTRATION") registrationId = item.id;
+        if (registrationPath === "ASSISTED_UAM") {
+          await post(detail + "/status", admin)
+            .send({ status: "REJECTED", remarks: "Refund test" })
+            .expect(200);
+          const refund = await db.refund.findUniqueOrThrow({
+            where: { paymentId: one.body.id },
+          });
+          await db.refund.update({
+            where: { id: refund.id },
+            data: { status: "FAILED" },
+          });
+          await post("/refunds/" + refund.id, owner).expect(403);
+          await post("/refunds/" + refund.id, admin).expect(200);
+          await post("/refunds/" + refund.id, admin).expect(200);
+          expect(
+            await db.refund.findUnique({ where: { id: refund.id } }),
+          ).toMatchObject({ status: "PROCESSED", attempt: 1 });
+        }
+        if (registrationPath === "NEW_REGISTRATION") {
+          registrationId = item.id;
+          await post(detail + "/status", admin)
+            .send({ status: "APPROVED" })
+            .expect(200);
+          await post(detail + "/issue", admin)
+            .field("authority", "on")
+            .expect(404);
+        }
         if (registrationPath === "UAM_MIGRATION")
           expect(
             (

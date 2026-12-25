@@ -70,6 +70,11 @@ export function PaymentProof({
           : "Transaction reference"} ·{" "}
         {payment.bankReference ?? (demo ? payment.id : payment.provider)}
       </p>
+      {payment.proofRejection && (
+        <p role="alert">
+          <strong>New screenshot required</strong> · {payment.proofRejection}
+        </p>
+      )}
       <div className={styles.info}>
         <CheckCircle2 size={21} />
         <div>
@@ -83,7 +88,11 @@ export function PaymentProof({
             </>
           ) : (
             <>
-              <b>Payment received</b>
+              <b>
+                {application.paymentOrder.gateway === "DEMO"
+                  ? "Demo checkout complete"
+                  : "Payment received"}
+              </b>
               <p>
                 Upload a screenshot showing the amount and transaction
                 reference. You do not need to pay again.
@@ -92,7 +101,13 @@ export function PaymentProof({
           )}
         </div>
       </div>
-      {demo ? (
+      {!demo && application.paymentOrder.gateway === "DEMO" ? (
+        <p className={styles.note}>
+          Demo only. No money was charged. Upload a fictional screenshot without
+          personal or banking details. Your test image will be saved for admin
+          review.
+        </p>
+      ) : demo ? (
         <p className={styles.note}>
           Demo only. Use a test image with no personal or banking information.
           It will be visible in the admin preview in this browser.

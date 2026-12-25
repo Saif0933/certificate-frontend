@@ -77,7 +77,7 @@ route(
       where: {
         id: applicationId,
         status: { in: ["APPROVED", "CERTIFICATE_ISSUED"] },
-        paymentOrder: { status: "SUCCESS" },
+        paymentOrder: { status: "SUCCESS", gateway: "RAZORPAY" },
       },
       include: {
         user: { select: { name: true } },
@@ -115,6 +115,7 @@ route(
         where: { activeKey: applicationId },
         data: { activeKey: null, revoked: new Date() },
       });
+      await t.storageCleanup.delete({ where: { path } });
       await t.issuedCertificate.create({
         data: {
           applicationId,

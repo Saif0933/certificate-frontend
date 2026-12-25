@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Clock3, Mail, Phone, Send, UserRound } from "lucide-react";
 import { isAxiosError } from "axios";
 import { contactEmail, contactForm, contactMessage } from "../shared/contact";
-import { post } from "./client";
+import { post, useData } from "./client";
 import { demo } from "./demo";
 import styles from "./contact.module.css";
 
@@ -78,6 +78,8 @@ const fields = [
 ] as const;
 
 export function Contact() {
+  const content = useData(demo ? "" : "/content");
+  const email = demo ? contactEmail : content.data?.email;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -139,7 +141,14 @@ export function Contact() {
             <Mail aria-hidden />
             <div>
               <h2>Contact us</h2>
-              <a href={"mailto:" + contactEmail}>Email: {contactEmail}</a>
+              {email ? (
+                <a href={"mailto:" + email}>Email: {email}</a>
+              ) : (
+                <span>
+                  Use the contact form or{" "}
+                  <a href="/dashboard/support">open a support ticket</a>.
+                </span>
+              )}
             </div>
           </div>
           <div className={styles.detail}>
