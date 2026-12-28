@@ -102,7 +102,7 @@ export function logout() {
   return run(async () => {
     await post("/auth/logout");
     client.clear();
-    location.replace("/");
+    location.replace(location.pathname.startsWith("/admin") ? "/admin" : "/");
   }, "");
 }
 export function Load({

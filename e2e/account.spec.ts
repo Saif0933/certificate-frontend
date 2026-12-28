@@ -22,7 +22,7 @@ test("Password-only customer login, draft, sign out and optional email verificat
   await expect
     .poll(
       async () => {
-        const base = "http://127.0.0.1:58025/api/v1";
+        const base = "http://127.0.0.1:18025/api/v1";
         const data = await (await request.get(base + "/messages")).json();
         for (const m of data.messages.filter((m: any) =>
           m.To.some((r: any) => r.Address === email),

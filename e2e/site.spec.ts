@@ -1,19 +1,16 @@
 import { signIn } from "./sign-in";
 import { test, expect } from "@playwright/test";
 
-const portal = "https://udyamregistration.gov.in/";
-const login = portal + "Udyam_Login.aspx";
-const printUam = portal + "UA/PrintAcknowledgement_Pub.aspx";
 const actions = {
   "New Registration": "/new-registration",
   "UAM Migration": "/uam-migration",
   "Assisted UAM": "/assisted-uam",
-  "Print Certificate": login,
+  "My Certificates": "/dashboard/certificates",
   "Track Application": "/track-application",
   SOP: "/sop",
-  "Print UAM Application": printUam,
-  "Forgot UAM Number": portal + "ForgotRegNo.aspx",
-  "Update/Cancel Registration": login,
+  "My Applications": "/dashboard/applications",
+  Notifications: "/dashboard/notifications",
+  "My Profile": "/dashboard/profile",
 };
 
 for (const width of [320, 390, 768, 1280]) {
@@ -27,6 +24,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(
       page.getByText(/Our Certificate Services|Demo only\. Use fictional/),
     ).toHaveCount(0);
+    await expect(page.locator('a[href*=".gov.in"]')).toHaveCount(0);
     const main = page.getByRole("main");
     const uap = main.getByRole("link", { name: "UAP Registration" });
     await expect(uap).toBeVisible();
@@ -188,7 +186,8 @@ test("SOP opens the new registration form directly", async ({ page }) => {
 });
 
 test("Invalid verification", async ({ page }) => {
-  await signIn(page, "/verify");
+  await page.goto("/verify");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByLabel("Certificate number or secure code").fill("missing");
   await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.getByText("NOT FOUND")).toBeVisible();

@@ -33,6 +33,7 @@ model User {
   applicationFollowUps    ApplicationFollowUp[]
   certificateDownloadLogs CertificateDownloadLog[]
   notifications           Notification[]
+  contactRequests         ContactRequest[]
   supportTickets          SupportTicket[]
   supportMessages         SupportMessage[]
   verifiedPaymentProofs   PaymentProof[]
@@ -540,6 +541,19 @@ model Notification {
   sent      Boolean  @default(false)
 
   @@index([userId])
+}
+
+model ContactRequest {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  email     String
+  number    String
+  emailedAt DateTime?
+
+  @@index([userId, createdAt])
 }
 
 model SupportTicket {

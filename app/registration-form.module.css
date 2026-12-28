@@ -268,8 +268,7 @@
   min-height: 48px;
   padding: 12px 22px;
 }
-.payment,
-.freeLink {
+.payment {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -294,14 +293,6 @@
 .payment strong {
   font-size: 26px;
   color: var(--purple);
-}
-.freeLink {
-  font-weight: 610;
-  color: var(--purple);
-  justify-content: center;
-}
-.freeLink:hover {
-  text-decoration: underline;
 }
 .agreement {
   display: flex;

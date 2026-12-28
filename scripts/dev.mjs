@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { prepareLocalDatabase } from "./local-database.mjs";
-import { connect } from "node:net";
+import { connect, createServer } from "node:net";
 import { concurrently } from "concurrently";
 
 const preview = process.argv.includes("--preview");
@@ -44,32 +44,54 @@ async function isPortal() {
     });
     if (!result.ok) return false;
     return demo
-      ? (await result.text()).includes("<title>CertifyOne")
+      ? (await result.text()).includes("<title>Udyamseva")
       : (await result.json()).info?.title === "Udyamseva";
   } catch {
     return false;
   }
 }
 
-if (await occupied(webPort)) {
-  if (await isPortal()) {
-    console.log("CertifyOne is already running at " + url);
-    console.log(
-      "To restart in dev mode, stop the original server with Ctrl+C first.",
-    );
-  } else {
-    console.error(
-      "Port 3108 is occupied. Check its owner before starting CertifyOne.",
-    );
-    process.exitCode = 1;
+// Windows releases the pipe automatically when the launcher exits. Hold it
+// across Docker setup and Next startup, before either app port is listening.
+async function acquireLauncher() {
+  if (process.platform !== "win32") return true;
+  const guard = createServer((socket) => socket.destroy());
+  return new Promise((resolve, reject) => {
+    guard.once("error", (error) => {
+      if (error.code === "EADDRINUSE") resolve(false);
+      else reject(error);
+    });
+    guard.listen("\\\\.\\pipe\\udyamseva-dev-" + webPort, () => {
+      guard.unref();
+      resolve(true);
+    });
+  });
+}
+
+async function portsAvailable() {
+  if (await occupied(webPort)) {
+    if (await isPortal()) {
+      console.log("Udyamseva is already running at " + url);
+    } else {
+      console.error("Port %d is occupied. Check its owner before starting Udyamseva.", webPort);
+      process.exitCode = 1;
+    }
+    return false;
   }
-} else if (!demo && (await occupied(apiPort))) {
-  console.error(
-    "API port %d is occupied. Stop the previous API before starting.",
-    apiPort,
-  );
-  process.exitCode = 1;
-} else {
+  if (!demo && (await occupied(apiPort))) {
+    console.error("API port %d is occupied. Stop the previous API before starting.", apiPort);
+    process.exitCode = 1;
+    return false;
+  }
+  return true;
+}
+
+async function start() {
+  if (!(await portsAvailable())) return;
+  if (!(await acquireLauncher())) {
+    console.log("Udyamseva is starting or already running at " + url);
+    return;
+  }
   if (
     !demo &&
     process.env.LOCAL_STACK !== "false" &&
@@ -101,7 +123,8 @@ if (await occupied(webPort)) {
     await import("./local.mjs");
     await prepareLocalDatabase();
   }
-  console.log("Starting CertifyOne at " + url);
+  if (!(await portsAvailable())) return;
+  console.log("Starting Udyamseva at " + url);
   const { result } = concurrently(
     [
       {
@@ -129,3 +152,5 @@ if (await occupied(webPort)) {
     process.exitCode = 1;
   });
 }
+
+await start();

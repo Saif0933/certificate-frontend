@@ -1,7 +1,7 @@
 services:
   mail:
     image: axllent/mailpit
-    ports: ["127.0.0.1:51025:1025","127.0.0.1:58025:8025"]
+    ports: ["127.0.0.1:51025:1025","127.0.0.1:18025:8025"]
   scan:
     image: clamav/clamav:stable
     ports: ["127.0.0.1:3310:3310"]

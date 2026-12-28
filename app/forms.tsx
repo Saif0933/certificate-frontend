@@ -116,7 +116,7 @@ export function Auth({
         return;
       }
       if (["ADMIN", "SUPER_ADMIN"].includes(result.role)) {
-        location.assign("/admin");
+        location.replace("/admin/dashboard");
         return;
       }
       if (onSignedIn) return onSignedIn();

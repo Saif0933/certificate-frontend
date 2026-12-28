@@ -21,12 +21,14 @@ type Credentials = {
 };
 
 export function Login({
+  admin = false,
   submit,
   staffChallenge,
   registeredEmail,
   localOtp,
   onRegister,
 }: {
+  admin?: boolean;
   submit: (data: Credentials) => Promise<void>;
   staffChallenge: boolean;
   registeredEmail?: string;
@@ -43,13 +45,19 @@ export function Login({
   const content = (
     <div className={styles.content}>
       {localOtp && !staffChallenge && <OtpToast code={localOtp} />}
-      <h1>{registeredEmail ? "Account created" : "Login"}</h1>
+      <h1>
+        {admin ? "Admin login" : registeredEmail ? "Account created" : "Login"}
+      </h1>
       <p>
-        {registeredEmail
-          ? "Enter your password to log in."
-          : demo
-            ? "Use your registered email or try the demo account."
-            : "Log in to your Udyamseva account."}
+        {admin
+          ? staffChallenge
+            ? "Enter the code from your authenticator app to continue."
+            : "Sign in to the Udyamseva admin dashboard."
+          : registeredEmail
+            ? "Enter your password to log in."
+            : demo
+              ? "Use your registered email or try the demo account."
+              : "Log in to your Udyamseva account."}
       </p>
       {demo && !registeredEmail && !staffChallenge && (
         <div className={styles.demoAccount}>
@@ -149,16 +157,22 @@ export function Login({
           <ArrowRight size={19} aria-hidden />
         </button>
       </form>
-      <p className={styles.signup}>
-        New to Udyamseva?{" "}
-        {onRegister ? (
-          <button type="button" className={styles.link} onClick={onRegister}>
-            Create account
-          </button>
-        ) : (
-          <a href="/register">Create account</a>
-        )}
-      </p>
+      {admin ? (
+        <p className={styles.signup}>
+          <a href="/">Back to website</a>
+        </p>
+      ) : (
+        <p className={styles.signup}>
+          New to Udyamseva?{" "}
+          {onRegister ? (
+            <button type="button" className={styles.link} onClick={onRegister}>
+              Create account
+            </button>
+          ) : (
+            <a href="/register">Create account</a>
+          )}
+        </p>
+      )}
       <div className={styles.legal}>
         <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
       </div>
@@ -166,18 +180,32 @@ export function Login({
   );
   if (onRegister) return content;
   return (
-    <section className={styles.screen}>
+    <section
+      className={styles.screen}
+      style={admin ? { minHeight: "100dvh" } : undefined}
+    >
       <div className={styles.card}>
         <div className={styles.art}>
-          <p>
-            Your certificates,
-            <br />
-            all in one place.
-          </p>
-          <span>
-            Track applications, download certificates and verify documents with
-            Udyamseva.
-          </span>
+          {admin ? (
+            <>
+              <p>Udyamseva</p>
+              <span>
+                Review applications, manage accounts and track payments.
+              </span>
+            </>
+          ) : (
+            <>
+              <p>
+                Your certificates,
+                <br />
+                all in one place.
+              </p>
+              <span>
+                Track applications, download certificates and verify documents
+                with Udyamseva.
+              </span>
+            </>
+          )}
         </div>
         {content}
       </div>

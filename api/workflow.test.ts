@@ -11,6 +11,7 @@ test.runIf(process.env.INTEGRATION === "1")(
     if (!env.DATABASE_URL?.endsWith("/certify_test"))
       throw Error("Dedicated test database required");
     env.LOCAL_OTP_PREVIEW = "0";
+    env.SMTP_URL = "";
     env.RAZORPAY_WEBHOOK_SECRET = crypto.randomUUID();
     env.AUTHORIZED_ISSUERS = "Development only";
     const { app, db, origin, random, redis } = await import("./core");
@@ -83,8 +84,12 @@ test.runIf(process.env.INTEGRATION === "1")(
         .map((v) => v.split(";")[0])
         .join("; ");
     }
+    const denied = await post("/auth/login")
+      .send({ email, password, adminOnly: true })
+      .expect(403);
+    expect(denied.headers["set-cookie"]).toBeUndefined();
     const challenge = await post("/auth/login")
-      .send({ email: staff, password })
+      .send({ email: staff, password, adminOnly: true })
       .expect(200);
     expect(challenge.body.mfaRequired).toBe(true);
     expect(challenge.headers["set-cookie"]).toBeUndefined();
@@ -121,6 +126,27 @@ test.runIf(process.env.INTEGRATION === "1")(
     expect(accounts.text).not.toMatch(/"password"|"mfa"|"refreshSessions"/);
     await http.get("/api/admin/users?page=0").set("Cookie", admin).expect(400);
     await http.get("/api/admin/users?staff=1").set("Cookie", admin).expect(200);
+    const contact = { name: "Contact test", email, number: "98765 43210" };
+    await post("/contact", owner)
+      .send({ ...contact, userId: staff })
+      .expect(400);
+    await post("/contact", owner)
+      .send(contact)
+      .expect(200, { ok: true, emailed: false });
+    await post("/contact").send(contact).expect(200);
+    const requests = await db.contactRequest.findMany({ where: { email } });
+    expect(requests).toHaveLength(2);
+    expect(requests).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          userId: user.id,
+          number: "9876543210",
+          name: contact.name,
+          emailedAt: null,
+        }),
+        expect.objectContaining({ userId: null }),
+      ]),
+    );
     await post("/support", owner)
       .send({ subject: "Test ticket", body: "Please help" })
       .expect(200);

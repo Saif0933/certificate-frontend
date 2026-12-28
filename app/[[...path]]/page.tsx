@@ -11,6 +11,7 @@ import {
   FAQ,
   How,
   Footer,
+  SiteCredit,
   Notice,
 } from "../home";
 import { Auth, Info, Service, Verify } from "../forms";
@@ -76,6 +77,9 @@ function Portal() {
             <QuickServices requireLogin={requireLogin} />
             <Home requireLogin={requireLogin} />
           </main>
+          <footer>
+            <SiteCredit />
+          </footer>
         </div>
         {!user.isLoading && login && (
           <Welcome
@@ -132,7 +136,13 @@ function Portal() {
           </p>
         )}
       </main>
-      {user.data && <Footer />}
+      {user.data ? (
+        <Footer />
+      ) : (
+        <footer>
+          <SiteCredit />
+        </footer>
+      )}
       <Notice />
     </>
   );

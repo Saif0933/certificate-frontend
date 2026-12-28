@@ -74,12 +74,8 @@ test("Registration validates fields, resets district and retains the file during
   await review.click();
   await expect(page.locator("dl")).toContainText("example.pdf");
   await expect(page.locator("dl")).toContainText("Pune");
-  await expect(
-    page.getByRole("link", { name: "Open official portal" }),
-  ).toHaveAttribute(
-    "href",
-    "https://udyamregistration.gov.in/UdyamRegistration.aspx",
-  );
+  await expect(page.locator('a[href*=".gov.in"]')).toHaveCount(0);
+  await expect(page.getByText(/open official portal/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Edit details" }).click();
   await expect(district).toHaveValue("Pune");
   await expect(page.locator("input[type=file]")).toHaveValue(/example\.pdf/);
@@ -130,12 +126,8 @@ test("Migration limits typed and pasted updates, hides the hint on focus and omi
   await expect(box).toHaveCount(0);
   await page.getByRole("button", { name: "Review details" }).click();
   await expect(page.locator("dl")).not.toContainText("Change business name");
-  await expect(
-    page.getByRole("link", { name: "Open official portal" }),
-  ).toHaveAttribute(
-    "href",
-    "https://udyamregistration.gov.in/UdyamRegistrationExist.aspx",
-  );
+  await expect(page.locator('a[href*=".gov.in"]')).toHaveCount(0);
+  await expect(page.getByText(/open official portal/i)).toHaveCount(0);
 });
 
 for (const width of [320, 1280]) {

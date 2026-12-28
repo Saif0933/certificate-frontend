@@ -11,7 +11,7 @@ import {
   FilePenLine,
   FileText,
   Headphones,
-  KeyRound,
+  Bell,
   ListChecks,
   LogOut,
   Menu,
@@ -31,11 +31,8 @@ import {
   Assistance,
   Enterprise,
 } from "./service-icons";
+import { ServiceGuide } from "./service-guide";
 import styles from "./home.module.css";
-
-const portal = "https://udyamregistration.gov.in/";
-const login = portal + "Udyam_Login.aspx";
-const printUam = portal + "UA/PrintAcknowledgement_Pub.aspx";
 
 const registration = [
   {
@@ -58,15 +55,15 @@ const registration = [
   },
   {
     title: "UAP Registration",
-    description: "Use Udyam Assist for an informal micro enterprise.",
+    description: "For informal micro enterprises. Currently unavailable.",
     icon: Enterprise,
-    url: "https://udyamassist.gov.in/",
+    url: "",
     cardDisabled: true,
   },
 ];
 
 const quickServices = [
-  { title: "Print Certificate", icon: Printer, url: login },
+  { title: "My Certificates", icon: Printer, url: "/dashboard/certificates" },
   {
     title: "Track Application",
     icon: FileSearch,
@@ -74,13 +71,9 @@ const quickServices = [
     public: true,
   },
   { title: "SOP", icon: BookOpen, url: "/sop", public: true },
-  { title: "Print UAM Application", icon: FileText, url: printUam },
-  {
-    title: "Forgot UAM Number",
-    icon: KeyRound,
-    url: portal + "ForgotRegNo.aspx",
-  },
-  { title: "Update/Cancel Registration", icon: FilePenLine, url: login },
+  { title: "My Applications", icon: FileText, url: "/dashboard/applications" },
+  { title: "Notifications", icon: Bell, url: "/dashboard/notifications" },
+  { title: "My Profile", icon: FilePenLine, url: "/dashboard/profile" },
 ];
 
 export function Brand() {
@@ -341,10 +334,6 @@ export function Services({ requireLogin }: ServiceAccess) {
       <section id="registration" aria-labelledby="registration-title">
         <div className={styles.heading}>
           <h2 id="registration-title">Registration Options</h2>
-          <a href={portal}>
-            <ShieldCheck size={18} aria-hidden />
-            Free on the official portal
-          </a>
         </div>
         <div className={styles.choices}>
           {registration.map(
@@ -373,8 +362,8 @@ export function Services({ requireLogin }: ServiceAccess) {
 
 export function How() {
   return (
-    <section className={styles.how} id="how">
-      <h2>How It Works</h2>
+    <section className={styles.how} id="how" aria-labelledby="how-heading">
+      <h2 id="how-heading">How It Works</h2>
       <ol>
         {[
           {
@@ -385,7 +374,7 @@ export function How() {
           {
             icon: ShieldCheck,
             title: "Verify your details",
-            text: "Follow the identity checks on the official portal.",
+            text: "Check that your details match your documents.",
           },
           {
             icon: FilePenLine,
@@ -395,7 +384,7 @@ export function How() {
           {
             icon: Download,
             title: "Get your certificate",
-            text: "Once issued, use Print Certificate to save a copy.",
+            text: "Save a copy from My Certificates when available.",
           },
         ].map(({ icon: Icon, title, text }) => (
           <li key={title}>
@@ -405,6 +394,7 @@ export function How() {
           </li>
         ))}
       </ol>
+      <ServiceGuide />
     </section>
   );
 }
@@ -416,7 +406,7 @@ export function FAQ() {
       {[
         [
           "Is Udyam registration free?",
-          "Yes. Sign in to use the forms on Udyamseva. You can complete Udyam registration for free on the government portal.",
+          "Yes. Udyam registration is free. Udyamseva charges only for optional private assistance.",
         ],
         [
           "Which UAM migration option should I choose?",
@@ -424,11 +414,11 @@ export function FAQ() {
         ],
         [
           "How can I print my certificate?",
-          "Under Quick Services, choose Print Certificate and sign in using your Udyam registration number. For an older Udyog Aadhaar certificate, choose Print UAM documents in the footer.",
+          "Open My Certificates under Quick Services. Download an available certificate and print the saved copy.",
         ],
         [
-          "What if I forgot my registration number?",
-          "Select Forgot UAM Number under Quick Services. Choose Udyam or UAM on the portal and follow the verification steps.",
+          "Where can I find my application number?",
+          "Sign in and open My Applications to find your application number.",
         ],
       ].map(([question, answer]) => (
         <details key={question}>
@@ -453,19 +443,27 @@ export function Home({ requireLogin }: ServiceAccess) {
   );
 }
 
+export function SiteCredit() {
+  return (
+    <p className={styles.credit}>
+      Powered by <strong>SITA - VYN</strong>
+    </p>
+  );
+}
+
 export function Footer() {
   const links = [
     {
       title: "Registration",
-      items: registration.map(({ title, url }) => [title, url]),
+      items: registration.filter((item) => !item.cardDisabled).map(({ title, url }) => [title, url]),
     },
     {
-      title: "Certificate",
+      title: "My dashboard",
       items: [
-        ["Print certificate", login],
-        ["Print UAM documents", printUam],
-        ["Recover your number", portal + "ForgotRegNo.aspx"],
-        ["Update or cancel", login],
+        ["Applications", "/dashboard/applications"],
+        ["Certificates", "/dashboard/certificates"],
+        ["Payments", "/dashboard/payments"],
+        ["Profile", "/dashboard/profile"],
       ],
     },
     {
@@ -497,8 +495,8 @@ export function Footer() {
           <div className="foot-intro">
             <Brand />
             <p>
-              Udyamseva is an independent guide. Registration is free on the
-              official Udyam portal.
+              Udyam registration is free. Udyamseva provides optional private
+              assistance for a fee.
             </p>
           </div>
           {links.map(({ title, items }) => (
@@ -524,6 +522,7 @@ export function Footer() {
           </a>
         </div>
       </div>
+      <SiteCredit />
     </footer>
   );
 }

@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { localAdminEmail } from "../api/local-admin";
+import { z } from "zod";
 import { protect } from "../api/secrets";
 import { PrismaClient } from "@prisma/client";
 import argon from "argon2";
@@ -31,6 +33,37 @@ async function seed() {
           data: [{ roleId: role.id, permissionId: permission.id }],
           skipDuplicates: true,
         });
+    }
+  }
+  const localEmail = localAdminEmail(process.env);
+  if (localEmail) {
+    const email = z.string().email().max(254).parse(localEmail);
+    const existing = await db.user.findUnique({
+      where: { email },
+      select: { userRoles: { select: { role: { select: { name: true } } } } },
+    });
+    if (existing) {
+      if (
+        existing.userRoles.length !== 1 ||
+        existing.userRoles[0].role.name !== "ADMIN"
+      )
+        throw Error(
+          "LOCAL_ADMIN_EMAIL already belongs to another account. Choose a new address.",
+        );
+    } else {
+      const password = process.env.LOCAL_ADMIN_PASSWORD;
+      if (!password || password.length < 16 || password.length > 128)
+        throw Error("Set LOCAL_ADMIN_PASSWORD to 16?128 characters in .env.");
+      await db.user.create({
+        data: {
+          name: "Local Administrator",
+          mobile: "0000000000",
+          email,
+          password: await argon.hash(password, { type: argon.argon2id }),
+          verified: true,
+          userRoles: { create: { role: { connect: { name: "ADMIN" } } } },
+        },
+      });
     }
   }
   const {

@@ -1,7 +1,7 @@
 .bar,
 .intro,
 .services,
-.how ol {
+.how > ol {
   width: min(90%, 1220px);
   margin-inline: auto;
   color: var(--ink);
@@ -11,7 +11,6 @@
 .support,
 .actions,
 .heading,
-.heading a,
 .choices a div,
 .quick a {
   display: flex;
@@ -250,17 +249,8 @@
   justify-content: space-between;
   gap: 8px;
 }
-.heading a {
-  gap: 7px;
-  color: #543385;
-  font-size: 14px;
-  font-weight: 560;
-}
-.heading a:hover {
-  text-decoration: underline;
-}
 .choices,
-.how ol {
+.how > ol {
   margin-top: 22px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -301,14 +291,14 @@
   color: var(--ink);
 }
 .choices h3,
-.how h3 {
+.how > ol h3 {
   margin: 16px 0 7px;
   font-weight: 720;
   letter-spacing: -0.027em;
   font-size: clamp(18px, 1.45vw, 22px);
 }
 .choices p,
-.how p {
+.how > ol p {
   color: var(--muted);
   font-size: clamp(14px, 1.06vw, 16px);
   line-height: 1.5;
@@ -344,13 +334,13 @@
   padding-block: 48px;
   background: #f8f5ff;
 }
-.how ol {
+.how > ol {
   margin-top: 34px;
 }
-.how li {
+.how > ol > li {
   position: relative;
 }
-.how li:not(:last-child)::after {
+.how > ol > li:not(:last-child)::after {
   content: "";
   position: absolute;
   top: 30px;
@@ -358,7 +348,7 @@
   left: calc(50% + 45px);
   border-top: 2px dashed #d8c9f0;
 }
-.how svg {
+.how > ol svg {
   margin: auto;
   color: var(--purple);
   background: white;
@@ -368,7 +358,7 @@
   padding: 14px;
   border-radius: 50%;
 }
-.how p {
+.how > ol p {
   max-width: 30ch;
   margin: auto;
 }
@@ -431,10 +421,10 @@
     color: white;
   }
   .choices,
-  .how ol {
+  .how > ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .how li:nth-child(2)::after {
+  .how > ol > li:nth-child(2)::after {
     display: none;
   }
   .actions {
@@ -519,10 +509,6 @@
     align-items: flex-start;
     flex-direction: column;
   }
-  .heading a {
-    font-size: 13px;
-    gap: 5px;
-  }
   .services h2 {
     font-size: 22px;
     gap: 9px;
@@ -552,7 +538,7 @@
     font-size: clamp(15px, 4.2vw, 18px);
   }
   .choices p,
-  .how p {
+  .how > ol p {
     font-size: 13px;
     line-height: 1.45;
   }
@@ -623,4 +609,20 @@
   .choices {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.credit {
+  text-align: center;
+  color: #ded2ef;
+  font-size: 13px;
+  line-height: 1.6;
+  padding-inline: 48px;
+}
+.credit strong {
+  color: var(--yellow);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+:global(footer) > div + .credit {
+  margin-top: 18px;
 }

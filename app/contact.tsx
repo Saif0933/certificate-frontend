@@ -118,9 +118,13 @@ export function Contact() {
     }
     setBusy(true);
     try {
-      await post("/contact", result.data);
+      const { emailed } = await post("/contact", result.data);
       form.reset();
-      setMessage("Thank you! Your contact request has been sent.");
+      setMessage(
+        emailed
+          ? "Thank you! Your contact request has been sent."
+          : "Your request was saved. Email delivery is unconfirmed. For urgent help, email us directly.",
+      );
     } catch (error) {
       setError(
         isAxiosError(error) && error.response?.status === 429
@@ -169,6 +173,7 @@ export function Contact() {
           }}
         >
           <h2>Contact form</h2>
+          {!demo && <p>We save your contact details to respond to your request.</p>}
           {fields.map(({ name, title, type, icon: Icon, hint, max }) => (
             <label key={name}>
               {title}

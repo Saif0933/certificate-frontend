@@ -4,13 +4,13 @@ A Next.js App Router site, Express REST API and BullMQ email worker. See [archit
 
 ## Connected development portal
 
-Use Node 22, Docker Desktop, `npm ci` and a local development environment. For a new installation without a .env file, use `node scripts/local.mjs --init` once. Start with `npm run dev` and open [the portal](http://localhost:3108). With local RustFS and POSTGRES_PASSWORD configured, the launcher starts the project Compose services, generates Prisma, migrates the local certify database on port 55438 and seeds any missing registration services. It uses Redis on 56388 and Mailpit on 58025. Keep the ports local. For an optimized local preview, run `npm run build` followed by `npm run dev -- --preview` instead of the development server. Set LOCAL_STACK=false for a separately managed database, storage and mail setup.
+Use Node 22, Docker Desktop, `npm ci` and a local development environment. For a new installation without a .env file, use `node scripts/local.mjs --init` once. Start with `npm run dev` and open [the portal](http://localhost:3108). With local RustFS and POSTGRES_PASSWORD configured, the launcher starts the project Compose services, generates Prisma, migrates the local certify database on port 55438 and seeds any missing registration services. It uses Redis on 56388 and Mailpit on 18025. Keep the ports local. For an optimized local preview, run `npm run build` followed by `npm run dev -- --preview` instead of the development server. Set LOCAL_STACK=false for a separately managed database, storage and mail setup.
 
 The default frontend uses the API. PAYMENT_MODE=demo simulates checkout with server-side amounts. Accounts, documents, tracking, test screenshots, reviews and support tickets are persisted. Use fictional data. Only the chosen test method is submitted. A demo order cannot issue an official certificate and is excluded from monetary totals. Administrators sign in with MFA and can verify or reject screenshots with a reason. Replacing a rejected screenshot requires no additional payment. Demo refunds complete locally. Set the support mailbox in Settings or CONTACT_EMAIL.
 
 Local signup shows a six-digit email verification OTP in a toast for 20 seconds and prints the same code in the API terminal. Enter it with your password at login, or use **Dashboard → Profile → Resend verification email** and enter the new code there. Each code expires in five minutes. The email link still works. Set LOCAL_OTP_PREVIEW=0 to disable local previews. Live environments, staff authenticator codes, password resets and payment codes are excluded.
 
-For the first local administrator, verify a separate account through [Mailpit](http://localhost:58025), then run `npm run bootstrap -- --local` interactively and enroll the authenticator. The command only targets the local certify database.
+For the first local administrator, verify a separate account through [Mailpit](http://localhost:18025), then run `npm run bootstrap -- --local` interactively and enroll the authenticator. The command only targets the local certify database.
 
 ## Optional browser-only demo
 
@@ -24,7 +24,7 @@ The login dialog opens on arrival. Choose **Fill demo details** or enter `demo@e
 
 With Node 22, the project dependencies, Docker Desktop and a development `.env` containing `POSTGRES_PASSWORD`, `JWT_SECRET`, `MFA_KEY` and `MAIL_FROM`, run `npm run backend:local`. Open [the local registration portal](http://localhost:3118). Use a new account and fictional details. Browser demo accounts are separate.
 
-The launcher starts the `udyamseva-check` Compose project, uses PostgreSQL on 55438 and Redis on 56388, deploys migrations, seeds three registration services, builds Next.js in API mode and starts the API on 4108 and the email worker. Wait for ClamAV to finish loading before uploading a document. Verification messages go to [Mailpit](http://localhost:58025). The launcher disables live payment credentials and certificate issuance. It does not start object storage for the separate generic certificate workflow.
+The launcher starts the `udyamseva-check` Compose project, uses PostgreSQL on 55438 and Redis on 56388, deploys migrations, seeds three registration services, builds Next.js in API mode and starts the API on 4108 and the email worker. Wait for ClamAV to finish loading before uploading a document. Verification messages go to [Mailpit](http://localhost:18025). The launcher disables live payment credentials and certificate issuance. It does not start object storage for the separate generic certificate workflow.
 
 The opt-in development seed `IMPORT_REGISTRATIONS=yes` adds missing checkout services at ₹499 each without changing existing assignments or prices. The live catalogue remains admin-managed. Stop the development stack before switching Compose projects since they share host ports. Rebuild before switching the mode of a production build.
 
@@ -34,7 +34,7 @@ For a browser check against the local backend, set `BACKEND_E2E=1` and `ORIGIN=h
 
 Set `NEXT_PUBLIC_STATIC_DEMO=false` before starting development or building the web app for backend use. Rebuild and redeploy when changing modes. The following backend setup applies only in that mode.
 
-The current workspace has an ignored development environment. Keep this file private. Local SMTP delivers to [Mailpit](http://localhost:58025), which has no inbox authentication. Use synthetic information only. Do not expose development ports to other machines.
+The current workspace has an ignored development environment. Keep this file private. Local SMTP delivers to [Mailpit](http://localhost:18025), which has no inbox authentication. Use synthetic information only. Do not expose development ports to other machines.
 
 1. Open [CertifyOne](http://localhost:3108) and register. Customers can sign in immediately with their email and password. Verify the email in Mailpit to receive application updates by email. Staff need verified email and an authenticator code. The origin must match exactly, including the port.
 2. For first admin setup use a separate verified account. Run `npm run bootstrap` in a private interactive terminal. It prompts for that email and a TOTP enrollment code. It refuses to run if a super admin exists. Clear terminal history and scrollback. Log back in with MFA. Public signup always creates a USER.

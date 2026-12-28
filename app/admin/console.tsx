@@ -16,7 +16,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { isAxiosError } from "axios";
-import { client, get, logout, money, Load, label } from "../client";
+import { Login } from "../login";
+import { client, get, post, logout, money, Load, label } from "../client";
 import { Brand, Notice } from "../home";
 import { demo } from "../demo";
 import {
@@ -46,6 +47,26 @@ export default function Console() {
     </QueryClientProvider>
   );
 }
+function AdminLogin() {
+  const [staffChallenge, setStaffChallenge] = useState(false);
+  return (
+    <Login
+      admin
+      staffChallenge={staffChallenge}
+      submit={async (data) => {
+        const session = await post("/auth/login", { ...data, adminOnly: true });
+        if (session.mfaRequired) {
+          setStaffChallenge(true);
+          return;
+        }
+        if (!["ADMIN", "SUPER_ADMIN"].includes(session.role))
+          throw Error("Admin access required");
+        location.replace("/admin/dashboard");
+      }}
+    />
+  );
+}
+
 function Access() {
   const session = useQuery<{ role: string; name: string }>({
     queryKey: ["/me"],
@@ -60,37 +81,19 @@ function Access() {
         Checking admin access…
       </p>
     );
-  if (
-    session.isError ||
-    !["ADMIN", "SUPER_ADMIN"].includes(session.data.role)
-  ) {
-    const signIn =
-      isAxiosError(session.error) && session.error.response?.status === 401;
-    const offline = session.isError && !signIn;
+  if (session.isError) {
+    if (isAxiosError(session.error) && session.error.response?.status === 401)
+      return <AdminLogin />;
     return (
       <main className={s.message}>
         <Brand />
-        <h1>
-          {offline
-            ? "Unable to check access"
-            : signIn
-              ? "Admin sign-in"
-              : "Admin access required"}
-        </h1>
-        {offline ? (
-          <button onClick={() => session.refetch()}>Try again</button>
-        ) : signIn ? (
-          <a className="btn" href="/login">
-            Sign in
-          </a>
-        ) : (
-          <a className="btn" href="/dashboard">
-            Back to dashboard
-          </a>
-        )}
+        <h1>Unable to check access</h1>
+        <button onClick={() => session.refetch()}>Try again</button>
       </main>
     );
   }
+  if (!["ADMIN", "SUPER_ADMIN"].includes(session.data.role))
+    return <AdminLogin />;
   return <Overview name={session.data.name} />;
 }
 

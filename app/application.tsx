@@ -4,11 +4,9 @@ import { useState } from "react";
 import { useData, post, run, label, date, money, Load } from "./client";
 import { Form, saved } from "./forms";
 import { demo } from "./demo";
-import { portalUrl } from "./registration-options";
 import { RegistrationForm, registrationFields } from "./registration-form";
 import dynamic from "next/dynamic";
 import { Download } from "./download";
-import { useSearchDelay } from "./client";
 const DemoCheckout = dynamic(
   () => import("./demo-checkout").then((m) => m.DemoCheckout),
   { loading: () => <p role="status">Loading test checkout…</p> },
@@ -243,17 +241,8 @@ async function pay(base: string, onPaid: () => void) {
 }
 function Review({ base, a, user }: any) {
   const admin = user.role !== "SUPPORT_EXECUTIVE",
-    [term, search] = useState(""),
     [page, setPage] = useState(1),
-    query = useSearchDelay(term),
-    staff = useData(
-      admin
-        ? "/admin/users?staff=1&page=" +
-            page +
-            "&q=" +
-            encodeURIComponent(query)
-        : "",
-    ),
+    staff = useData(admin ? "/admin/users?staff=1&page=" + page : ""),
     [remarks, set] = useState("");
   const actions: Record<string, string[]> = {
     SUBMITTED: ["UNDER_REVIEW"],
@@ -274,29 +263,15 @@ function Review({ base, a, user }: any) {
     <section className="panel stack">
       <h3>Review and follow-up</h3>
       <a href={"tel:" + a.user.mobile}>Call {a.user.mobile}</a>
-      {admin && (
-        <>
-          <label>
-            Search support staff
-            <input
-              type="search"
-              value={term}
-              maxLength={120}
-              onChange={(e) => {
-                search(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <div className="actions">
-            {page > 1 && (
-              <button onClick={() => setPage(page - 1)}>Previous staff</button>
-            )}
-            {page * 10 < staff.data?.total && (
-              <button onClick={() => setPage(page + 1)}>More staff</button>
-            )}
-          </div>
-        </>
+      {admin && (page > 1 || page * 10 < staff.data?.total) && (
+        <div className="actions">
+          {page > 1 && (
+            <button onClick={() => setPage(page - 1)}>Previous staff</button>
+          )}
+          {page * 10 < staff.data?.total && (
+            <button onClick={() => setPage(page + 1)}>More staff</button>
+          )}
+        </div>
       )}
       {agents?.length > 0 && (
         <Form
@@ -544,20 +519,11 @@ export default function Application({ appId, user }: any) {
           </p>
           {demo && a.snapshot.registrationPath ? (
             <div className="panel stack">
-              <h3>Official registration</h3>
+              <h3>Test payment</h3>
               <p>
                 This test payment did not submit an application or issue a
-                certificate. You can register for free on the official Udyam
-                portal.
+                certificate.
               </p>
-              <a
-                className="btn"
-                href={portalUrl(a.snapshot.registrationPath)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open official portal
-              </a>
             </div>
           ) : submittedFields ? (
             registrationSummary

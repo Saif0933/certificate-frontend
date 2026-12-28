@@ -18,6 +18,7 @@ import argon from "argon2";
 import { TOTP, Secret } from "otpauth";
 import { Queue } from "bullmq";
 import { createLocalOtp, consumeLocalOtp, localOtp } from "./local-otp";
+import { localAdminEmail } from "./local-admin";
 import { reveal } from "./secrets";
 const mail = new Queue("mail", { connection: redis as any });
 const email = z.string().trim().email().max(254).toLowerCase(),
@@ -210,7 +211,16 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
     "Invalid credentials",
     401,
   );
-  if (u.userRoles[0].role.name !== "USER") {
+  const role = u.userRoles[0]?.role.name;
+  check(u.userRoles.length === 1 && role, "Invalid credentials", 401);
+  if (q.body.adminOnly === true)
+    check(["ADMIN", "SUPER_ADMIN"].includes(role), "Admin access required", 403);
+  const localAdmin =
+    role === "ADMIN" &&
+    u.verified &&
+    !u.mfa &&
+    u.email === localAdminEmail(process.env);
+  if (role !== "USER" && !localAdmin) {
     check(u.verified, "Check your email to verify your staff account");
     if (!q.body.otp) return { mfaRequired: true };
     check(

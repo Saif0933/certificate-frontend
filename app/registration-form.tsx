@@ -10,7 +10,6 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Building2,
   ClipboardCheck,
   FileBadge,
@@ -34,7 +33,6 @@ import {
 } from "../shared/registration";
 import {
   forms,
-  portalUrl,
   type RegistrationPath,
 } from "./registration-options";
 import districtList from "./districts.json";
@@ -510,8 +508,7 @@ function Agreement({ live }: { live: boolean }) {
           {live
             ? "Submitting this form sends your details and selected document to Udyamseva for private assistance. Administrators can review this information and your payment screenshot."
             : "The form details and selected document stay on this page. Test payments and test screenshots are saved in your browser."}{" "}
-          Opening the official portal does not transfer them. You must complete
-          registration separately on the government website.
+          This form requests private assistance. It does not complete Udyam registration.
         </p>
       </dialog>
     </div>
@@ -640,7 +637,6 @@ export function RegistrationForm({
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const { title, description } = forms[path];
-  const portal = portalUrl(path);
   const [busy, setBusy] = useState(false);
   const request = useRef<string | null>(null);
   const [review, setReview] = useState<[string, string][] | null>(null);
@@ -782,7 +778,7 @@ export function RegistrationForm({
                           ? "No money will be charged."
                           : "No money will be charged. Your application and document will be saved on the server. Use fictional details only."
                         : "Continuing to payment sends your details and any supporting document to Udyamseva. The fee includes tax."}{" "}
-                      Udyam registration is free on the official portal.
+                      Udyam registration itself is free.
                     </p>
                   </div>
                   <strong>
@@ -802,16 +798,6 @@ export function RegistrationForm({
                   <PencilLine size={17} aria-hidden />
                   Edit details
                 </button>
-                {!correction && (
-                  <a
-                    href={portal}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={canPay ? styles.freeLink : "btn"}
-                  >
-                    Open official portal <ArrowUpRight size={16} aria-hidden />
-                  </a>
-                )}
                 {(canPay || correction) && (
                   <button type="button" disabled={busy} onClick={checkout}>
                     {correction
@@ -833,9 +819,7 @@ export function RegistrationForm({
               ? "Submit your changes for review. No additional payment is required."
               : service
                 ? "Only continue to payment if you want to submit these details for private assistance."
-                : "Your details stay on this page."}{" "}
-            Enter them separately on the official portal to complete
-            registration.
+                : "Your details stay on this page."}
           </p>
         </div>
       </div>
