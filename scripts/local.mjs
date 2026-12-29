@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { localDatabaseUrl } from "./local-database.mjs";
 import {
   S3Client,
   CreateBucketCommand,
@@ -30,13 +31,59 @@ MAIL_FROM=portal@example.test
     { flag: "wx", mode: 0o600 },
   );
 }
-dotenv.config();
+dotenv.config({ quiet: true });
 if (process.env.S3_ENDPOINT !== "http://127.0.0.1:59000")
   throw Error("Local RustFS only");
-execFileSync(
-  "docker",
-  ["compose", "-f", "compose.yaml", "-f", "compose.local.yaml", "up", "-d"],
-  { stdio: "inherit" },
+export const composeDatabaseUrl = localDatabaseUrl(process.env);
+console.log(
+  composeDatabaseUrl
+    ? "Preparing local PostgreSQL and supporting Docker services."
+    : "Using configured DATABASE_URL without migrations or seeding. Starting Redis, Mailpit, ClamAV and RustFS.",
+);
+
+function docker(args, errorMessage) {
+  const result = spawnSync("docker", args, { stdio: "inherit" });
+  if (result.status !== 0) {
+    console.error(
+      result.error?.code === "ENOENT"
+        ? "Install Docker Desktop to run local services."
+        : errorMessage,
+    );
+    process.exit(result.status || 1);
+  }
+}
+
+if (process.platform === "win32") {
+  const engine = spawnSync(
+    "docker",
+    ["version", "--format", "{{.Server.Version}}"],
+    {
+      encoding: "utf8",
+    },
+  );
+  if (
+    engine.status !== 0 &&
+    /pipe[\\/]+docker(?:DesktopLinuxEngine|_engine)\b/i.test(engine.stderr)
+  ) {
+    console.log("Starting Docker Desktop for local services...");
+    docker(
+      ["desktop", "start", "--timeout", "120"],
+      "Open Docker Desktop, wait for the Linux engine to start, then retry.",
+    );
+  }
+}
+docker(
+  [
+    "compose",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.local.yaml",
+    "up",
+    "-d",
+    ...(composeDatabaseUrl ? [] : ["redis", "mail", "scan", "storage"]),
+  ],
+  "Could not start local services. Check Docker Compose and the Docker engine, then retry.",
 );
 const client = new S3Client({
   endpoint: process.env.S3_ENDPOINT,

@@ -36,8 +36,8 @@ const bodies: Record<string, Schema> = {
     terms: { type: "boolean", enum: [true] },
   }),
   "/auth/login": object(
-    { email, password, otp: text, signupOtp: text, adminOnly: flag },
-    ["adminOnly", "otp", "signupOtp"],
+    { email, password, otp: text, adminOnly: flag },
+    ["adminOnly", "otp"],
   ),
   "/auth/forgot": object({ email }),
   "/auth/verify-local-otp": object({ otp: text }),

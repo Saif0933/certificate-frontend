@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
+import { maintenanceClient } from "../prisma/maintenance";
 import { TOTP } from "otpauth";
 import { createInterface } from "node:readline/promises";
 import { protect } from "../api/secrets";
@@ -15,15 +15,21 @@ async function main() {
       encodeURIComponent(password) +
       "@127.0.0.1:55438/certify";
   }
-  const db = new PrismaClient(),
+  const db = maintenanceClient(),
     io = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const email = (await io.question("Verified account email > "))
       .trim()
       .toLowerCase();
-    const user = await db.user.findFirstOrThrow({
+    const user = await db.user.findFirst({
       where: { email, verified: true, active: true },
+      select: { id: true },
     });
+    if (!user) {
+      console.error("No active verified account found. Sign up and verify your email first.");
+      process.exitCode = 1;
+      return;
+    }
     const totp = new TOTP({ issuer: "CertifyOne", label: email });
     console.log(
       "Enter this private setup key into your authenticator and clear terminal scrollback afterwards.",
@@ -56,11 +62,16 @@ async function main() {
           actor: "bootstrap",
         },
       });
-    });
+    }, { timeout: 30000 });
     console.log("Sign in again with your password and authenticator code.");
   } finally {
     io.close();
     await db.$disconnect();
   }
 }
-main();
+main().catch((error) => {
+  if (error.errorCode === "P1001" || error.code === "P1001" || error.message?.includes("Can't reach database server"))
+    console.error("Could not connect to PostgreSQL. Check DATABASE_URL, network access and database status, then retry.");
+  else console.error(error.message);
+  process.exitCode = 1;
+});

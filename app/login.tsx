@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { OtpToast } from "./otp-toast";
 import { run } from "./client";
 import { demo, demoLogin } from "./demo";
 import styles from "./login.module.css";
@@ -17,7 +16,6 @@ type Credentials = {
   email: string;
   password: string;
   otp?: string;
-  signupOtp?: string;
 };
 
 export function Login({
@@ -25,14 +23,12 @@ export function Login({
   submit,
   staffChallenge,
   registeredEmail,
-  localOtp,
   onRegister,
 }: {
   admin?: boolean;
   submit: (data: Credentials) => Promise<void>;
   staffChallenge: boolean;
   registeredEmail?: string;
-  localOtp?: string;
   onRegister?: () => void;
 }) {
   const [visible, setVisible] = useState(false);
@@ -44,7 +40,6 @@ export function Login({
   } = useForm<Credentials>({ defaultValues: { email: registeredEmail || "" } });
   const content = (
     <div className={styles.content}>
-      {localOtp && !staffChallenge && <OtpToast code={localOtp} />}
       <h1>
         {admin ? "Admin login" : registeredEmail ? "Account created" : "Login"}
       </h1>
@@ -54,10 +49,10 @@ export function Login({
             ? "Enter the code from your authenticator app to continue."
             : "Sign in to the Udyamseva admin dashboard."
           : registeredEmail
-            ? "Enter your password to log in."
+            ? "Enter the password you chose when you registered."
             : demo
               ? "Use your registered email or try the demo account."
-              : "Log in to your Udyamseva account."}
+              : "Sign in with the email and password you used to register."}
       </p>
       {demo && !registeredEmail && !staffChallenge && (
         <div className={styles.demoAccount}>
@@ -107,7 +102,7 @@ export function Login({
               type={visible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password"
-              minLength={12}
+              minLength={admin ? 9 : 12}
               required
               {...register("password")}
             />
@@ -121,23 +116,6 @@ export function Login({
             </button>
           </div>
         </div>
-        {localOtp && !staffChallenge && (
-          <div>
-            <label htmlFor="signup-otp">Signup OTP (optional)</label>
-            <div className={styles.field}>
-              <KeyRound size={19} aria-hidden />
-              <input
-                id="signup-otp"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                placeholder="Verify your email"
-                maxLength={6}
-                pattern="[0-9]{6}"
-                {...register("signupOtp")}
-              />
-            </div>
-          </div>
-        )}
         {staffChallenge && (
           <div>
             <label htmlFor="login-otp">Staff authenticator code</label>

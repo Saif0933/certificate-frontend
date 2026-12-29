@@ -177,11 +177,12 @@ function Overview({ name }: { name: string }) {
             ) : (
               <span>{name}</span>
             )}
-            <a href={demo ? "/" : "/dashboard"}>
-              <ArrowLeft size={16} />
-              {demo ? "Website" : "Dashboard"}
-            </a>
-            {!demo && (
+            {demo ? (
+              <a href="/">
+                <ArrowLeft size={16} />
+                Website
+              </a>
+            ) : (
               <button aria-label="Log out" onClick={logout}>
                 <LogOut size={17} />
               </button>

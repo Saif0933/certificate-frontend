@@ -1,9 +1,10 @@
 import "dotenv/config";
-import { prepareLocalDatabase } from "./local-database.mjs";
+import { ensurePrismaClient, localDatabaseUrl, prepareLocalDatabase } from "./local-database.mjs";
 import { connect, createServer } from "node:net";
 import { concurrently } from "concurrently";
 
 const preview = process.argv.includes("--preview");
+const local = process.argv.includes("--local");
 const webPort = 3108;
 const url = "http://localhost:" + webPort;
 const apiPort = Number(process.env.API_PORT || 4108);
@@ -87,6 +88,9 @@ async function portsAvailable() {
 }
 
 async function start() {
+  if (local && (demo || process.env.LOCAL_STACK === "false" ||
+      !process.env.POSTGRES_PASSWORD || process.env.S3_ENDPOINT !== "http://127.0.0.1:59000"))
+    throw Error("--local requires the local Docker development stack.");
   if (!(await portsAvailable())) return;
   if (!(await acquireLauncher())) {
     console.log("Udyamseva is starting or already running at " + url);
@@ -100,12 +104,12 @@ async function start() {
   ) {
     if (process.env.NODE_ENV === "production")
       throw Error("Use a development environment for the local stack.");
-    console.log("Preparing local Docker services on ports 55438 and 56388.");
+    if (local)
+      process.env.DATABASE_URL = localDatabaseUrl({
+        POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD,
+      });
+    const { composeDatabaseUrl } = await import("./local.mjs");
     Object.assign(process.env, {
-      DATABASE_URL:
-        "postgresql://postgres:" +
-        encodeURIComponent(process.env.POSTGRES_PASSWORD) +
-        "@127.0.0.1:55438/certify",
       REDIS_URL: "redis://127.0.0.1:56388/0",
       SMTP_URL: "smtp://127.0.0.1:51025",
       CLAM_HOST: "127.0.0.1",
@@ -120,8 +124,12 @@ async function start() {
       RAZORPAY_SECRET: "",
       RAZORPAY_WEBHOOK_SECRET: "",
     });
-    await import("./local.mjs");
-    await prepareLocalDatabase();
+    if (composeDatabaseUrl) {
+      process.env.DATABASE_URL = composeDatabaseUrl;
+      await prepareLocalDatabase();
+    } else {
+      await ensurePrismaClient();
+    }
   }
   if (!(await portsAvailable())) return;
   console.log("Starting Udyamseva at " + url);
@@ -132,7 +140,9 @@ async function start() {
         command:
           (preview
             ? "next start --hostname localhost -p "
-            : "next dev --webpack -p ") + webPort,
+            : process.env.LOCAL_ADMIN_EMAIL
+              ? "next dev --webpack --hostname localhost -p "
+              : "next dev --webpack -p ") + webPort,
       },
       ...(demo
         ? []

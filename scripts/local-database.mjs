@@ -6,6 +6,25 @@ import { join } from "node:path";
 const require = createRequire(import.meta.url);
 const cli = "node_modules/prisma/build/index.js";
 
+// Only the Compose database may be migrated and seeded automatically.
+export function localDatabaseUrl({ DATABASE_URL, POSTGRES_PASSWORD }) {
+  if (DATABASE_URL) {
+    const url = URL.parse(DATABASE_URL);
+    if (!url?.hostname || !["postgres:", "postgresql:"].includes(url.protocol))
+      throw Error("Set DATABASE_URL to a valid PostgreSQL connection URL.");
+    if (
+      url.host !== "127.0.0.1:55438" ||
+      url.pathname !== "/certify" ||
+      url.username !== "postgres" ||
+      url.search ||
+      url.hash
+    )
+      return null;
+  }
+  if (!POSTGRES_PASSWORD) throw Error("Set POSTGRES_PASSWORD for local PostgreSQL.");
+  return `postgresql://postgres:${encodeURIComponent(POSTGRES_PASSWORD)}@127.0.0.1:55438/certify`;
+}
+
 // Prisma formats its copy of the schema. Ignore alignment and blank lines,
 // preserving quoted defaults, field boundaries and changes to annotations.
 function normalizedSchema(file) {
@@ -60,7 +79,7 @@ export async function clientIsCurrent(root = process.cwd()) {
   }
 }
 
-export async function prepareLocalDatabase() {
+export async function ensurePrismaClient() {
   if (await clientIsCurrent()) {
     console.log("Prisma Client is current. Skipping generation.");
   } else {
@@ -83,6 +102,10 @@ export async function prepareLocalDatabase() {
       process.exit(result.status || 1);
     }
   }
+}
+
+export async function prepareLocalDatabase() {
+  await ensurePrismaClient();
   execFileSync(process.execPath, [cli, "migrate", "deploy"], {
     stdio: "inherit",
   });

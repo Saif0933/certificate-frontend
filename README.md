@@ -4,11 +4,19 @@ A Next.js App Router site, Express REST API and BullMQ email worker. See [archit
 
 ## Connected development portal
 
-Use Node 22, Docker Desktop, `npm ci` and a local development environment. For a new installation without a .env file, use `node scripts/local.mjs --init` once. Start with `npm run dev` and open [the portal](http://localhost:3108). With local RustFS and POSTGRES_PASSWORD configured, the launcher starts the project Compose services, generates Prisma, migrates the local certify database on port 55438 and seeds any missing registration services. It uses Redis on 56388 and Mailpit on 18025. Keep the ports local. For an optimized local preview, run `npm run build` followed by `npm run dev -- --preview` instead of the development server. Set LOCAL_STACK=false for a separately managed database, storage and mail setup.
+Use Node 22, Docker Desktop, `npm ci` and a local development environment. For a new installation without a .env file, use `node scripts/local.mjs --init` once. Start with `npm run dev` and open [the portal](http://localhost:3108). With local RustFS and `POSTGRES_PASSWORD` configured, the launcher starts Redis, Mailpit, ClamAV and RustFS. On Windows it tries to start Docker Desktop if the local engine pipe is unavailable. Keep the ports local.
+
+- **Local PostgreSQL** uses the generated `DATABASE_URL` on port 55438. The launcher starts PostgreSQL, deploys migrations and seeds missing registration services.
+- **Neon** uses a dedicated development database. Replace `DATABASE_URL` in `.env` with its connection string and keep the other local settings. The launcher skips the PostgreSQL container and leaves the external schema and data setup to you. For a new empty database, run `npm run migrate` once, then set `IMPORT_REGISTRATIONS=yes` for `npm run seed`. Use [Mailpit](http://localhost:18025) for verification links. Local OTP previews and password-only local admins require local PostgreSQL.
+- **Externally managed services** use `LOCAL_STACK=false`. Provide PostgreSQL, Redis, SMTP, storage and ClamAV separately.
+
+To use the password-only Docker admin while keeping a Neon URL in `.env`, stop the current server and run `npm run dev -- --local`. This uses the separate local database on port 55438. Set `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD` before first seed. Seeding preserves existing passwords. Sign in at [the local admin panel](http://localhost:3108/admin). Stop the server before switching back to `npm run dev` for Neon.
+
+For an optimized local preview, run `npm run build` followed by `npm run dev -- --preview` instead of the development server.
 
 The default frontend uses the API. PAYMENT_MODE=demo simulates checkout with server-side amounts. Accounts, documents, tracking, test screenshots, reviews and support tickets are persisted. Use fictional data. Only the chosen test method is submitted. A demo order cannot issue an official certificate and is excluded from monetary totals. Administrators sign in with MFA and can verify or reject screenshots with a reason. Replacing a rejected screenshot requires no additional payment. Demo refunds complete locally. Set the support mailbox in Settings or CONTACT_EMAIL.
 
-Local signup shows a six-digit email verification OTP in a toast for 20 seconds and prints the same code in the API terminal. Enter it with your password at login, or use **Dashboard → Profile → Resend verification email** and enter the new code there. Each code expires in five minutes. The email link still works. Set LOCAL_OTP_PREVIEW=0 to disable local previews. Live environments, staff authenticator codes, password resets and payment codes are excluded.
+Users sign in with the email and password they registered. To verify an email, follow the emailed link or select **Resend verification email** in the dashboard's **Profile** section. Local Docker development also shows a six-digit code there that expires in five minutes. Set LOCAL_OTP_PREVIEW=0 to disable the local preview.
 
 For the first local administrator, verify a separate account through [Mailpit](http://localhost:18025), then run `npm run bootstrap -- --local` interactively and enroll the authenticator. The command only targets the local certify database.
 

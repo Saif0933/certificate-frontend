@@ -128,7 +128,6 @@ route("post", "/auth/register", "public", async (q) => {
   });
   await notify(db, u.id, "Registration successful");
   await link(u.id, "verify");
-  if (localOtp) return { ok: true, localOtp: await createLocalOtp(u.id) };
 });
 route("post", "/auth/resend", "member", async (_q, u) => {
   const user = await db.user.findUniqueOrThrow({
@@ -205,21 +204,22 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
     where: { email: email.parse(q.body.email) },
     include: { userRoles: { include: { role: true } } },
   });
-  check(
-    u?.active &&
-      (await argon.verify(u.password, password.parse(q.body.password))),
-    "Invalid credentials",
-    401,
-  );
+  check(u?.active, "Invalid credentials", 401);
   const role = u.userRoles[0]?.role.name;
   check(u.userRoles.length === 1 && role, "Invalid credentials", 401);
-  if (q.body.adminOnly === true)
-    check(["ADMIN", "SUPER_ADMIN"].includes(role), "Admin access required", 403);
   const localAdmin =
     role === "ADMIN" &&
     u.verified &&
     !u.mfa &&
     u.email === localAdminEmail(process.env);
+  const loginPassword = localAdmin ? z.string().min(9).max(128) : password;
+  check(
+    await argon.verify(u.password, loginPassword.parse(q.body.password)),
+    "Invalid credentials",
+    401,
+  );
+  if (q.body.adminOnly === true)
+    check(["ADMIN", "SUPER_ADMIN"].includes(role), "Admin access required", 403);
   if (role !== "USER" && !localAdmin) {
     check(u.verified, "Check your email to verify your staff account");
     if (!q.body.otp) return { mfaRequired: true };
@@ -236,8 +236,6 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
       "Code already used",
     );
   }
-  if (u.userRoles[0].role.name === "USER" && q.body.signupOtp)
-    await verifyLocalSignup(u.id, q.body.signupOtp);
   return issue(r, u.id, true);
 });
 route("post", "/auth/refresh", "public", async (q, _u, r) => {

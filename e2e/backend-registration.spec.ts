@@ -27,25 +27,18 @@ test("Submit and track private assistance through the API", async ({
   await dialog.getByRole("checkbox").check();
   const signup = page.waitForResponse("**/api/auth/register");
   await dialog.getByRole("button", { name: "Create account" }).click();
-  const { localOtp } = await (await signup).json();
-  if (process.env.LOCAL_OTP_PREVIEW === "1") {
-    expect(localOtp).toMatch(/^\d{6}$/);
-    await expect(dialog.locator(".otp-toast strong")).toHaveText(localOtp);
-    await dialog.getByLabel("Dismiss OTP").click();
-    await expect(dialog.locator(".otp-toast")).toHaveCount(0);
-    await dialog.getByLabel("Signup OTP (optional)").fill(localOtp);
-  }
+  expect(await (await signup).json()).not.toHaveProperty("localOtp");
   await expect(dialog.locator("#login-email")).toHaveValue(email);
-  await dialog.locator("#login-password").fill(password);
+  await expect(dialog.locator('input[autocomplete="one-time-code"]')).toHaveCount(0);
+  await dialog.locator("#login-password").fill(randomUUID());
+  const denied = page.waitForResponse("**/api/auth/login");
   await dialog.getByRole("button", { name: "Login", exact: true }).click();
-  if (process.env.LOCAL_OTP_PREVIEW === "1") {
-    await page.waitForURL("**/uam-migration");
-    await expect
-      .poll(
-        async () => (await (await page.request.get("/api/me")).json()).verified,
-      )
-      .toBe(true);
-  }
+  expect((await denied).status()).toBe(401);
+  await expect(dialog).toBeVisible();
+  await dialog.locator("#login-password").fill(password);
+  const signedIn = page.waitForResponse("**/api/auth/login");
+  await dialog.getByRole("button", { name: "Login", exact: true }).click();
+  expect(await (await signedIn).json()).toMatchObject({ role: "USER" });
   await page.getByLabel("UAM number").fill("XX00A9999999");
   await page.getByRole("combobox", { name: "State" }).selectOption("Bihar");
   await page.getByLabel("No", { exact: true }).check();
@@ -124,6 +117,8 @@ test("Submit and track private assistance through the API", async ({
       await login.click();
       await admin.locator("#login-otp").fill(otp.generate());
       await login.click();
+      await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
+      await expect(admin.locator('header a[href="/dashboard"]')).toHaveCount(0);
       await admin
         .getByRole("button", { name: "Payments", exact: true })
         .click();
@@ -256,19 +251,19 @@ test("Local email verification can be completed with a new OTP from Profile", as
   await page.getByLabel("Confirm password").fill(pass);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
-  const code = page.locator(".otp-toast strong");
-  await expect(code).toHaveText(/^\d{6}$/);
-  const first = await code.innerText();
+  await expect(page.locator("#login-email")).toHaveValue(email);
+  await expect(page.locator(".otp-toast")).toHaveCount(0);
   await page.locator("#login-password").fill(pass);
   await page.getByRole("button", { name: "Login", exact: true }).click();
   await page.waitForURL("**/dashboard");
   await page.goto("/dashboard/profile");
   await page.getByRole("button", { name: "Resend verification email" }).click();
+  const code = page.locator(".otp-toast strong");
   await expect(code).toHaveText(/^\d{6}$/);
   const second = await code.innerText();
   const input = page.getByLabel("Signup OTP");
   const submit = page.getByRole("button", { name: "Verify OTP" });
-  await input.fill(first === second ? "000000" : first);
+  await input.fill("000000");
   await submit.click();
   await expect(
     page.getByText("Incorrect or expired OTP. Request a new code."),

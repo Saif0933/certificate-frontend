@@ -2,7 +2,7 @@ import "dotenv/config";
 import { localAdminEmail } from "../api/local-admin";
 import { z } from "zod";
 import { protect } from "../api/secrets";
-import { PrismaClient } from "@prisma/client";
+import { maintenanceClient } from "./maintenance";
 import argon from "argon2";
 import { Secret } from "otpauth";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import {
   type RegistrationKind,
 } from "../shared/registration";
 import { forms } from "../app/registration-options";
-const db = new PrismaClient();
+const db = maintenanceClient();
 async function seed() {
   for (const name of ["USER", "ADMIN", "SUPER_ADMIN", "SUPPORT_EXECUTIVE"]) {
     const role = await db.role.upsert({
@@ -52,8 +52,8 @@ async function seed() {
         );
     } else {
       const password = process.env.LOCAL_ADMIN_PASSWORD;
-      if (!password || password.length < 16 || password.length > 128)
-        throw Error("Set LOCAL_ADMIN_PASSWORD to 16?128 characters in .env.");
+      if (!password || password.length < 9 || password.length > 128)
+        throw Error("Set LOCAL_ADMIN_PASSWORD to 9–128 characters in .env.");
       await db.user.create({
         data: {
           name: "Local Administrator",
@@ -74,6 +74,7 @@ async function seed() {
     ADMIN_MOBILE: mobile,
   } = process.env;
   if (email && pass && mfa && name && mobile) {
+    const role = z.enum(["ADMIN", "SUPER_ADMIN"]).parse(process.env.ADMIN_ROLE ?? "SUPER_ADMIN");
     if (pass.length < 12 || Secret.fromBase32(mfa).bytes.length < 16)
       throw Error("Invalid bootstrap credentials");
     await db.user.upsert({
@@ -85,7 +86,7 @@ async function seed() {
         password: await argon.hash(pass),
         verified: true,
         mfa: protect(mfa),
-        userRoles: { create: { role: { connect: { name: "SUPER_ADMIN" } } } },
+        userRoles: { create: { role: { connect: { name: role } } } },
       },
       update: {},
     });
@@ -152,6 +153,7 @@ async function seed() {
     process.env.IMPORT_REGISTRATIONS === "yes" &&
     process.env.NODE_ENV !== "production"
   ) {
+    // Allow for multiple network round trips to a hosted development database.
     await db.$transaction(async (tx) => {
       const category = await tx.certificateCategory.upsert({
         where: { name: "Udyam assistance" },
@@ -192,7 +194,7 @@ async function seed() {
           },
         });
       }
-    });
+    }, { timeout: 30000 });
   }
 }
 seed().finally(() => db.$disconnect());
