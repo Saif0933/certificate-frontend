@@ -1,8 +1,8 @@
 import nodemailer from "nodemailer";
 import { contactEmail, contactForm, contactMessage } from "../shared/contact";
-import { digest, env, limit, route, db } from "./core";
+import { digest, env, limit, route, db, smtp } from "./core";
 
-const mail = env.SMTP_URL ? nodemailer.createTransport(env.SMTP_URL) : null;
+const mail = smtp ? nodemailer.createTransport(smtp) : null;
 
 route(
   "post",

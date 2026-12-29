@@ -1,7 +1,7 @@
 import "dotenv/config";
-import { localAdminEmail } from "../api/local-admin";
+import { localAdminEmail } from "../backend/local-admin";
 import { z } from "zod";
-import { protect } from "../api/secrets";
+import { protect } from "../backend/secrets";
 import { maintenanceClient } from "./maintenance";
 import argon from "argon2";
 import { Secret } from "otpauth";

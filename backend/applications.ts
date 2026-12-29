@@ -15,7 +15,7 @@ import {
   paymentMode,
 } from "./core";
 import { include } from "./catalog";
-import { registrationDetails } from "./registration-details";
+import { registrationDetails } from "../shared/registration-details";
 import { allowed } from "./state";
 import { scan, put, upload, signed } from "./storage";
 import { Prisma } from "@prisma/client";

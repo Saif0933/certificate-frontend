@@ -38,7 +38,7 @@ import {
 import districtList from "./districts.json";
 import styles from "./registration-form.module.css";
 import type { Prisma } from "@prisma/client";
-import type { registrationDetails } from "../api/registration-details";
+import type { registrationDetails } from "../shared/registration-details";
 
 const districts: Record<string, string[]> = districtList;
 type Correction = {

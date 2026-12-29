@@ -5,12 +5,13 @@ const text = { type: "string" },
   file = { type: "string", format: "binary" };
 const strings = { type: "array", items: text };
 const email = { type: "string", format: "email" };
-const password = {
+const currentPassword = {
   type: "string",
   format: "password",
-  minLength: 12,
+  minLength: 1,
   maxLength: 128,
 };
+const password = { ...currentPassword, minLength: 12 };
 const pair = { password, confirm: password };
 const contact = { name: text, mobile: text };
 const fields = {
@@ -36,14 +37,14 @@ const bodies: Record<string, Schema> = {
     terms: { type: "boolean", enum: [true] },
   }),
   "/auth/login": object(
-    { email, password, otp: text, adminOnly: flag },
+    { email, password: currentPassword, otp: text, adminOnly: flag },
     ["adminOnly", "otp"],
   ),
   "/auth/forgot": object({ email }),
   "/auth/verify-local-otp": object({ otp: text }),
   "/auth/verify": object({ token: text }),
   "/auth/reset": object({ ...pair, token: text }),
-  "/auth/change": object({ ...pair, current: password }),
+  "/auth/change": object({ ...pair, current: currentPassword }),
   "/me": object(contact),
   "/contact": object({ name: text, email, number: text }),
   "/applications": object({ serviceId: text }),

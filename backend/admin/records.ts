@@ -1,4 +1,4 @@
-import { registrationDetails } from "../registration-details";
+import { registrationDetails } from "../../shared/registration-details";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { audit, db, id, profile, route } from "../core";

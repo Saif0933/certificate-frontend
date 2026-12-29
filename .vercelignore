@@ -1,0 +1,16 @@
+# Next.js serves Express through one catch-all API route.
+/backend/**/*.test.ts
+/backend/*.test.ts
+/backend/worker.ts
+/scripts/
+/e2e/
+/prisma/seed.ts
+/prisma/maintenance.ts
+/prisma/migrations/
+/prisma/reference.json
+/.env*
+/.local*
+/tls/
+*.dump
+/test-results/
+/playwright-report/

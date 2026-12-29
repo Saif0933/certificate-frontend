@@ -95,6 +95,16 @@ $env:FILE_TEST='1'
 npm test
 ```
 
+### Vercel and Neon
+
+Use the repository root and the Next.js preset. Leave the install and build overrides disabled so Vercel reads `vercel.json`. The build generates Prisma types for the registration form and runs `npm run build`. It does not migrate or seed a database.
+
+For a single Vercel production deployment, leave `API_ORIGIN` unset and keep `NEXT_PUBLIC_STATIC_DEMO=false`. The catch-all route in `pages/api` runs the Express app in `backend/` as one function. Set the server-only `DATABASE_URL`, `JWT_SECRET`, `MFA_KEY` and HTTPS `ORIGIN` in production. Vercel's project production domain is used for same-origin requests when available. Preview builds do not expose the production API. Keep the local administrator credentials out of Vercel.
+
+Deploy the Prisma migrations to the target database separately. The `PortalRequestWindow` table stores short-lived counters for rate limits and one-time codes across function instances. Check `/api/health` for database connectivity and `/api/services` for the seeded catalogue. Local Docker mode continues to use Redis.
+
+Use a reachable SMTP server and `MAIL_FROM` for account verification and password reset emails. Uploads require accessible private object storage and a scanner. The function does not run the background worker. For queued notifications and storage cleanup, deploy the standalone API and worker with Redis and set `API_ORIGIN` to the HTTPS API origin without a trailing slash or `/api`. Redeploy after changing the routing settings.
+
 ### Runtime and deployment
 
 The Next frontend serves 3108 and proxies local API requests to 4108. The production proxy sends /api directly to api:4000. GET /api/health queries Postgres and Redis. GET /api/openapi.json includes access levels, request schemas, headers, pagination and errors. GET /api/applications, /api/admin/users and /api/support return {rows,total} with one-based pages. Receipts are served as PDFs directly. The worker deletes uncommitted and replaced objects using StorageCleanup. Browser POSTs require the configured Origin and X-Portal header set to 1, except the raw signed payment webhook. Session and refresh tokens use HttpOnly cookies. The readable presence flag carries no credential.

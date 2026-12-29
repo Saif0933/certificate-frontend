@@ -13,7 +13,7 @@ export const localOtp =
 
 const key = (userId: string) => "local-otp:signup:" + userId;
 export async function createLocalOtp(userId: string) {
-  check(localOtp, "Local OTP preview is disabled.", 404);
+  check(localOtp && redis, "Local OTP preview is disabled.", 404);
   const code = String(randomInt(100000, 1000000));
   await redis.set(key(userId), digest(code), "EX", 300);
   console.log(`[Local demo] Signup OTP: ${code}`);
@@ -21,7 +21,7 @@ export async function createLocalOtp(userId: string) {
 }
 
 export async function consumeLocalOtp(userId: string, value: unknown) {
-  check(localOtp, "Local OTP preview is disabled.", 404);
+  check(localOtp && redis, "Local OTP preview is disabled.", 404);
   check(
     typeof value === "string" && /^\d{6}$/.test(value),
     "Enter the six-digit OTP.",

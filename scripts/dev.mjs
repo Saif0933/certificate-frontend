@@ -150,10 +150,10 @@ async function start() {
             {
               name: "api",
               command: preview
-                ? "tsx api/server.ts"
-                : "tsx watch api/server.ts",
+                ? "tsx backend/server.ts"
+                : "tsx watch backend/server.ts",
             },
-            { name: "worker", command: "tsx api/worker.ts" },
+            { name: "worker", command: "tsx backend/worker.ts" },
           ]),
     ],
     { killOthersOn: ["failure", "success"] },

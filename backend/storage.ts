@@ -1,4 +1,4 @@
-import { config, env, check, random, db } from "./core";
+import { config, env, check, random, db, serverless, isLoopback } from "./core";
 import {
   S3Client,
   PutObjectCommand,
@@ -28,6 +28,9 @@ export async function scan(
   kind: string,
 ) {
   check(file, "Choose a file", 400);
+  if (serverless)
+    check(env.CLAM_HOST && !isLoopback(env.CLAM_HOST) && !isLoopback(env.S3_ENDPOINT),
+      "File scanning and storage are unavailable.", 503);
   const type = detect(file.buffer);
   check(
     type &&

@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import Redis from "ioredis";
 import { rateLimit } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
+import { databaseStore, hit } from "./limits";
 import { z } from "zod";
 export type Tx = Prisma.TransactionClient;
 export const db = new PrismaClient(),
@@ -20,16 +21,29 @@ export function config(k: string) {
   if (!s) throw new Error("Missing " + k);
   return s;
 }
+export const serverless = env.VERCEL === "1";
 export const secret = config("JWT_SECRET"),
-  origin = config("ORIGIN");
+  origin = serverless && env.VERCEL_PROJECT_PRODUCTION_URL
+    ? "https://" + env.VERCEL_PROJECT_PRODUCTION_URL
+    : config("ORIGIN");
 if (
   secret.length < 32 ||
   (env.NODE_ENV === "production" && !origin.startsWith("https://"))
 )
   throw Error("Invalid origin or secret");
-export const redis = new Redis(config("REDIS_URL"), {
+export const redis = serverless ? null : new Redis(config("REDIS_URL"), {
   maxRetriesPerRequest: null,
 });
+export async function claim(key: string, seconds: number) {
+  if (redis) return redis.set(key, "1", "EX", seconds, "NX");
+  return (await hit(db, key, seconds)).totalHits === 1;
+}
+export function isLoopback(host: string | undefined) {
+  return !!host && ["localhost", "127.0.0.1", "[::1]", "::1"].includes(
+    URL.parse(host)?.hostname || host,
+  );
+}
+export const smtp = serverless && isLoopback(env.SMTP_URL) ? undefined : env.SMTP_URL;
 export const paymentMode = z
   .enum(["demo", "razorpay"])
   .parse(env.PAYMENT_MODE ?? "demo");
@@ -57,7 +71,7 @@ export const limit = (prefix: string, n: number) =>
   rateLimit({
     windowMs: 60000,
     limit: n,
-    store: new RedisStore({
+    store: !redis ? databaseStore(db, prefix) : new RedisStore({
       prefix: env.NODE_ENV === "test" ? random() + prefix : prefix,
       sendCommand: (...args: string[]) =>
         redis.call(args[0], ...args.slice(1)) as any,
@@ -122,11 +136,12 @@ export const audit = (t: Tx, actor: string, action: string, target: string) =>
 export const notify = (t: Tx, userId: string, message: string) =>
   t.notification.create({ data: { userId, message } });
 app.disable("x-powered-by");
-app.set("trust proxy", Number(env.PROXY_HOPS || 0));
+app.set("trust proxy", serverless ? 1 : Number(env.PROXY_HOPS || 0));
 app.use(helmet(), requestLogger(env.NODE_ENV), cookieParser());
 app.get("/api/health", async (_q, r) => {
   await db.$queryRaw`SELECT 1`;
-  await redis.ping();
+  if (redis) await redis.ping();
+  else await db.$queryRaw`SELECT 1 FROM "PortalRequestWindow" LIMIT 1`;
   r.json({ ok: true });
 });
 app.use(

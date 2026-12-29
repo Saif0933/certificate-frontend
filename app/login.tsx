@@ -102,7 +102,7 @@ export function Login({
               type={visible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password"
-              minLength={admin ? 9 : 12}
+              maxLength={128}
               required
               {...register("password")}
             />

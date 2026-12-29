@@ -10,6 +10,9 @@ import {
   notify,
   origin,
   redis,
+  smtp,
+  config,
+  claim,
 } from "./core";
 import { z } from "zod";
 import { Response } from "express";
@@ -17,12 +20,16 @@ import jwt from "jsonwebtoken";
 import argon from "argon2";
 import { TOTP, Secret } from "otpauth";
 import { Queue } from "bullmq";
+import nodemailer from "nodemailer";
 import { createLocalOtp, consumeLocalOtp, localOtp } from "./local-otp";
 import { localAdminEmail } from "./local-admin";
 import { reveal } from "./secrets";
-const mail = new Queue("mail", { connection: redis as any });
-const email = z.string().trim().email().max(254).toLowerCase(),
-  password = z.string().min(12).max(128);
+const mail = redis ? new Queue("mail", { connection: redis as any }) : null;
+const transport = !mail && smtp ? nodemailer.createTransport(smtp) : null;
+const email = z.string().trim().email().max(254).toLowerCase();
+// Only enforce the creation policy when setting a new password.
+const currentPassword = z.string().min(1).max(128);
+const password = currentPassword.min(12);
 const contact = z.object({
   name: str.max(100),
   mobile: z.string().regex(/^\+?\d{10,15}$/),
@@ -84,6 +91,7 @@ async function issue(
   return session(s.id).then(({ name, role }) => ({ name, role }));
 }
 async function link(userId: string, kind: "verify" | "reset") {
+  if (!mail && !transport) return;
   const raw = random(),
     data = {
       userId,
@@ -92,20 +100,18 @@ async function link(userId: string, kind: "verify" | "reset") {
     };
   if (kind === "verify") await db.emailVerificationToken.create({ data });
   else await db.passwordResetToken.create({ data });
-  await mail.add(
+  const message = "Open this link within one hour to " + kind +
+    " your account: " + origin + "/" + (kind === "verify" ? "confirm-email" : kind) + "#" + raw;
+  if (transport) {
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+    await transport.sendMail({
+      from: config("MAIL_FROM"), to: user.email, subject: "Udyamseva account update", text: message,
+    });
+    return;
+  }
+  await mail!.add(
     "link",
-    {
-      userId,
-      message:
-        "Open this link within one hour to " +
-        kind +
-        " your account: " +
-        origin +
-        "/" +
-        (kind === "verify" ? "confirm-email" : kind) +
-        "#" +
-        raw,
-    },
+    { userId, message },
     {
       attempts: 5,
       backoff: { type: "exponential", delay: 5000 },
@@ -135,8 +141,9 @@ route("post", "/auth/resend", "member", async (_q, u) => {
     select: { verified: true },
   });
   if (user.verified) return { verified: true };
+  check(mail || transport, "Email delivery is unavailable.", 503);
   check(
-    await redis.set("resend:" + u.id, "1", "EX", 60, "NX"),
+    await claim("resend:" + u.id, 60),
     "Wait one minute before requesting another link.",
     429,
   );
@@ -176,6 +183,7 @@ route("post", "/auth/verify", "public", async (q) =>
   }),
 );
 route("post", "/auth/forgot", "public", async (q) => {
+  check(mail || transport, "Email delivery is unavailable.", 503);
   const u = await db.user.findUnique({
     where: { email: email.parse(q.body.email) },
   });
@@ -200,11 +208,17 @@ route("post", "/auth/reset", "public", async (q) => {
   });
 });
 route("post", "/auth/login", "public", async (q, _u, r) => {
+  const supplied = currentPassword.safeParse(q.body?.password);
+  check(supplied.success, "Invalid credentials", 401);
   const u = await db.user.findUnique({
     where: { email: email.parse(q.body.email) },
     include: { userRoles: { include: { role: true } } },
   });
-  check(u?.active, "Invalid credentials", 401);
+  check(
+    u?.active && (await argon.verify(u.password, supplied.data)),
+    "Invalid credentials",
+    401,
+  );
   const role = u.userRoles[0]?.role.name;
   check(u.userRoles.length === 1 && role, "Invalid credentials", 401);
   const localAdmin =
@@ -212,12 +226,6 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
     u.verified &&
     !u.mfa &&
     u.email === localAdminEmail(process.env);
-  const loginPassword = localAdmin ? z.string().min(9).max(128) : password;
-  check(
-    await argon.verify(u.password, loginPassword.parse(q.body.password)),
-    "Invalid credentials",
-    401,
-  );
   if (q.body.adminOnly === true)
     check(["ADMIN", "SUPER_ADMIN"].includes(role), "Admin access required", 403);
   if (role !== "USER" && !localAdmin) {
@@ -232,7 +240,7 @@ route("post", "/auth/login", "public", async (q, _u, r) => {
       "Invalid authenticator code",
     );
     check(
-      await redis.set("otp:" + u.id + ":" + q.body.otp, "1", "EX", 90, "NX"),
+      await claim("otp:" + u.id + ":" + q.body.otp, 90),
       "Code already used",
     );
   }
@@ -273,7 +281,7 @@ route("post", "/me", "member", async (q, u) => {
 route("post", "/auth/change", "member", async (q, u) => {
   const row = await db.user.findUniqueOrThrow({ where: { id: u.id } });
   check(
-    await argon.verify(row.password, password.parse(q.body.current)),
+    await argon.verify(row.password, currentPassword.parse(q.body.current)),
     "Incorrect password",
   );
   await db.user.update({

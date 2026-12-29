@@ -3,7 +3,6 @@ WORKDIR /srv
 COPY package*.json ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
 RUN npm ci && npx prisma generate
-COPY api/registration-details.ts ./api/registration-details.ts
 COPY app ./app
 COPY shared ./shared
 COPY public ./public

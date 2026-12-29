@@ -1,15 +1,23 @@
 {
   "name": "certifyone",
   "private": true,
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "argon2@0.45.3": true,
+    "esbuild@0.28.2": true,
+    "msgpackr-extract@3.0.7": true,
+    "prisma@6.19.3": true
+  },
   "scripts": {
     "bootstrap": "tsx scripts/bootstrap.ts",
     "dev": "node scripts/dev.mjs",
     "backend:local": "node scripts/backend-local.mjs",
     "build": "tsc --noEmit && next build --webpack",
     "start": "next start -p 3108",
-    "api": "tsx api/server.ts",
-    "worker": "tsx api/worker.ts",
-    "lint": "eslint app api",
+    "api": "tsx backend/server.ts",
+    "worker": "tsx backend/worker.ts",
+    "lint": "eslint app backend pages",
     "test": "vitest run",
     "e2e": "playwright test",
     "migrate": "prisma migrate deploy",

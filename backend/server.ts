@@ -58,5 +58,6 @@ const errors: ErrorRequestHandler = (e, _q, r, _next) => {
   });
 };
 app.use(errors);
-if (env.NODE_ENV !== "test")
+export { app };
+if (env.NODE_ENV !== "test" && env.VERCEL !== "1")
   app.listen(Number(env.API_PORT || 4108), env.API_HOST || "0.0.0.0");

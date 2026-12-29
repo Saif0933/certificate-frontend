@@ -90,8 +90,8 @@ execFileSync(
 );
 const { result } = concurrently(
   [
-    { name: "api", command: "tsx api/server.ts" },
-    { name: "worker", command: "tsx api/worker.ts" },
+    { name: "api", command: "tsx backend/server.ts" },
+    { name: "worker", command: "tsx backend/worker.ts" },
     { name: "web", command: "next start --hostname localhost -p 3118" },
   ],
   { killOthersOn: ["failure", "success"] },

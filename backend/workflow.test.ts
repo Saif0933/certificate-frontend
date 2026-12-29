@@ -88,6 +88,11 @@ test.runIf(process.env.INTEGRATION === "1")(
       .send({ email, password, adminOnly: true })
       .expect(403);
     expect(denied.headers["set-cookie"]).toBeUndefined();
+    const shortAttempt = await post("/auth/login")
+      .send({ email: staff, password: "short-test", adminOnly: true })
+      .expect(401);
+    expect(shortAttempt.body).toEqual({ error: "Invalid credentials" });
+    expect(shortAttempt.headers["set-cookie"]).toBeUndefined();
     const challenge = await post("/auth/login")
       .send({ email: staff, password, adminOnly: true })
       .expect(200);
@@ -816,6 +821,6 @@ test.runIf(process.env.INTEGRATION === "1")(
     const file = await records("uploads/" + registrationId).expect(200);
     expect(file.body).toEqual(png);
     await db.$disconnect();
-    redis.disconnect();
+    redis?.disconnect();
   },
 );

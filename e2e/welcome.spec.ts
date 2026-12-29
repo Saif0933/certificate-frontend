@@ -13,9 +13,17 @@ test("Guests can close and reopen login while services remain protected", async 
   );
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Contact Us" })).toHaveAttribute(
+    "href",
+    "/contact",
+  );
+  await expect(footer.getByRole("link", { name: "New Registration" })).toBeVisible();
+  await expect(footer.getByRole("link", { name: "Privacy policy" })).toBeVisible();
   await page.getByRole("link", { name: "Get Started" }).click();
   await expect(page.locator("#registration")).toBeInViewport();
   await page
+    .getByRole("main")
     .getByRole("link", { name: "New Registration", exact: true })
     .click();
   await expect(dialog).toBeVisible();

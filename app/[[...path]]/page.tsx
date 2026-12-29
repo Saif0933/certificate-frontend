@@ -11,7 +11,6 @@ import {
   FAQ,
   How,
   Footer,
-  SiteCredit,
   Notice,
 } from "../home";
 import { Auth, Info, Service, Verify } from "../forms";
@@ -34,7 +33,7 @@ const RegistrationForm = dynamic(
 );
 function Portal() {
   const [login, setLogin] = useState<{ service?: string } | null>({});
-  const path = usePathname(),
+  const path = usePathname() ?? "/",
     [, page, code, key] = path.split("/"),
     user = useData("/me");
   const contact = ["/contact", "/support"].includes(path);
@@ -77,9 +76,7 @@ function Portal() {
             <QuickServices requireLogin={requireLogin} />
             <Home requireLogin={requireLogin} />
           </main>
-          <footer>
-            <SiteCredit />
-          </footer>
+          <Footer />
         </div>
         {!user.isLoading && login && (
           <Welcome
@@ -136,13 +133,7 @@ function Portal() {
           </p>
         )}
       </main>
-      {user.data ? (
-        <Footer />
-      ) : (
-        <footer>
-          <SiteCredit />
-        </footer>
-      )}
+      <Footer />
       <Notice />
     </>
   );

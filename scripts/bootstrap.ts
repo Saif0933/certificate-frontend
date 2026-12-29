@@ -2,7 +2,7 @@ import "dotenv/config";
 import { maintenanceClient } from "../prisma/maintenance";
 import { TOTP } from "otpauth";
 import { createInterface } from "node:readline/promises";
-import { protect } from "../api/secrets";
+import { protect } from "../backend/secrets";
 async function main() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw Error("Run interactively in a private terminal");

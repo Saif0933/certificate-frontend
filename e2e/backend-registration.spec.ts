@@ -106,7 +106,7 @@ test("Submit and track private assistance through the API", async ({
           email: staff,
           verified: true,
           password: await (await import("argon2")).hash(password),
-          mfa: (await import("../api/secrets")).protect(otp.secret.base32),
+          mfa: (await import("../backend/secrets")).protect(otp.secret.base32),
           userRoles: { create: { role: { connect: { name: "ADMIN" } } } },
         },
       });
