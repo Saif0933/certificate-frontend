@@ -149,5 +149,5 @@ Local checks were grouped across milestones. They were not run separately after 
 Open items before release include provider and issuer onboarding, independent security and accessibility assessment, full load and disaster recovery testing, external delivery and TLS checks, live gateway testing of refunds and retries, configurable refund policy enforcement beyond full refunds, per-record retention and consent administration, expanded OpenAPI response examples, template logos and multilingual font support. Website copy is editable and needs operator review. Keep the system in development until those checks are complete.
 
 
-jab koi floating whatapp or contact pe click kare to contact ho or wahtapp pe click kare to is number k user se chat ho  7783889294 do it without any mistake
+
 

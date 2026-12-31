@@ -6,7 +6,8 @@ import { post, useData } from "./client";
 import { demo } from "./demo";
 import styles from "./contact.module.css";
 
-const phone = process.env.NEXT_PUBLIC_CONTACT_NUMBER?.replace(/\D/g, "") || "";
+const phone =
+  process.env.NEXT_PUBLIC_CONTACT_NUMBER?.replace(/\D/g, "") || "917783889294";
 const whatsapp =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "") || phone;
 
@@ -15,11 +16,7 @@ export function FloatingContact() {
     <div className={styles.floating}>
       <a
         className={styles.whatsapp}
-        href={
-          whatsapp
-            ? "https://wa.me/" + whatsapp
-            : "https://wa.me/?text=Hello%2C%20I%20need%20help%20with%20Udyam%20registration."
-        }
+        href={"https://wa.me/" + whatsapp}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="WhatsApp"
@@ -40,7 +37,7 @@ export function FloatingContact() {
       </a>
       <a
         className={styles.call}
-        href={phone ? "tel:+" + phone : "tel:"}
+        href={"tel:+" + phone}
         aria-label="Call us"
         title="Call us"
       >

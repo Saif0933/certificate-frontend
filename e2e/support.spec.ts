@@ -8,10 +8,13 @@ test("Home offers floating contact links and a public contact form", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const whatsapp = page.getByRole("link", { name: "WhatsApp" });
   const call = page.getByRole("link", { name: "Call us" });
-  await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\//);
-  await expect(call).toHaveAttribute("href", /^tel:/);
-  for (const link of [whatsapp, call])
+  await expect(whatsapp).toHaveAttribute("href", "https://wa.me/917783889294");
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  await expect(call).toHaveAttribute("href", "tel:+917783889294");
+  for (const link of [whatsapp, call]) {
     await expect(link).toBeInViewport({ ratio: 1 });
+    await link.click({ trial: true });
+  }
   await page.evaluate(() => window.scrollBy(0, 400));
   await expect(call).toBeInViewport({ ratio: 1 });
   await page.goto("/contact");
