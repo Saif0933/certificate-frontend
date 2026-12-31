@@ -36,7 +36,8 @@ import styles from "./home.module.css";
 
 const registration = [
   {
-    title: "New Registration",
+    title: "New Udyam Registration",
+    footerTitle: "New Registration",
     description: "Register your business as an MSME for the first time.",
     icon: NewDocument,
     url: "/new-registration",
@@ -455,7 +456,9 @@ export function Footer() {
   const links = [
     {
       title: "Registration",
-      items: registration.filter((item) => !item.cardDisabled).map(({ title, url }) => [title, url]),
+      items: registration
+        .filter((item) => !item.cardDisabled)
+        .map(({ title, footerTitle, url }) => [footerTitle ?? title, url]),
     },
     {
       title: "My dashboard",

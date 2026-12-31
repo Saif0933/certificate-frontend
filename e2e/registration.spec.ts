@@ -2,12 +2,12 @@ import { signIn } from "./sign-in";
 import { reviewPayment } from "./payment-proof";
 import { expect, test, type Page } from "@playwright/test";
 
-async function openForm(page: Page, title: string, width: number) {
+async function openForm(page: Page, title: string, width: number, linkTitle = title) {
   await page.setViewportSize({ width, height: 800 });
   await signIn(page);
   await page
     .getByRole("main")
-    .getByRole("link", { name: title, exact: true })
+    .getByRole("link", { name: linkTitle, exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: title, exact: true }),
@@ -23,7 +23,7 @@ async function openForm(page: Page, title: string, width: number) {
 test("Registration validates fields, resets district and retains the file during review", async ({
   page,
 }) => {
-  await openForm(page, "New Registration", 390);
+  await openForm(page, "New Registration", 390, "New Udyam Registration");
   await page.getByLabel("Office address").fill("Test office");
   await page.getByLabel("Pincode").fill("411001");
   const district = page.getByRole("combobox", { name: "District" });

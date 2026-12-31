@@ -2,7 +2,7 @@ import { signIn } from "./sign-in";
 import { test, expect } from "@playwright/test";
 
 const actions = {
-  "New Registration": "/new-registration",
+  "New Udyam Registration": "/new-registration",
   "UAM Migration": "/uam-migration",
   "Assisted UAM": "/assisted-uam",
   "Print Certificate": "/dashboard/certificates",

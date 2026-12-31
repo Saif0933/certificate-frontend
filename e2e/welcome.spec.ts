@@ -24,7 +24,7 @@ test("Guests can close and reopen login while services remain protected", async 
   await expect(page.locator("#registration")).toBeInViewport();
   await page
     .getByRole("main")
-    .getByRole("link", { name: "New Registration", exact: true })
+    .getByRole("link", { name: "New Udyam Registration", exact: true })
     .click();
   await expect(dialog).toBeVisible();
   await expect(page.locator("input[name='Applicant name']")).toHaveCount(0);
