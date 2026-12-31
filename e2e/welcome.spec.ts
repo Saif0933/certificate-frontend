@@ -31,7 +31,7 @@ test("Guests can close and reopen login while services remain protected", async 
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await page
-    .getByRole("link", { name: "My Certificates", exact: true })
+    .getByRole("link", { name: "Print Certificate", exact: true })
     .click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Create account" }).click();

@@ -458,13 +458,6 @@
     padding: 7px 12px;
     min-height: 44px;
   }
-  .ribbon button {
-    display: flex;
-  }
-  .ribbon button:disabled {
-    opacity: 0.25;
-    cursor: default;
-  }
   .quick {
     scroll-snap-type: x mandatory;
   }
@@ -544,6 +537,13 @@
   }
 }
 @media (max-width: 535px) {
+  .ribbon button {
+    display: flex;
+  }
+  .ribbon button:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
   .quick a {
     flex-basis: 33.33333%;
   }

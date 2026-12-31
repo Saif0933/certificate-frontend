@@ -11,7 +11,7 @@ import {
   FilePenLine,
   FileText,
   Headphones,
-  Bell,
+  // Bell,
   ListChecks,
   LogOut,
   Menu,
@@ -63,7 +63,7 @@ const registration = [
 ];
 
 const quickServices = [
-  { title: "My Certificates", icon: Printer, url: "/dashboard/certificates" },
+  { title: "Print Certificate", icon: Printer, url: "/dashboard/certificates" },
   {
     title: "Track Application",
     icon: FileSearch,
@@ -72,8 +72,8 @@ const quickServices = [
   },
   { title: "SOP", icon: BookOpen, url: "/sop", public: true },
   { title: "My Applications", icon: FileText, url: "/dashboard/applications" },
-  { title: "Notifications", icon: Bell, url: "/dashboard/notifications" },
-  { title: "My Profile", icon: FilePenLine, url: "/dashboard/profile" },
+  // { title: "Notifications", icon: Bell, url: "/dashboard/notifications" },
+  // { title: "My Profile", icon: FilePenLine, url: "/dashboard/profile" },
 ];
 
 export function Brand() {
@@ -384,7 +384,7 @@ export function How() {
           {
             icon: Download,
             title: "Get your certificate",
-            text: "Save a copy from My Certificates when available.",
+            text: "Select Print Certificate to save a copy when available.",
           },
         ].map(({ icon: Icon, title, text }) => (
           <li key={title}>
@@ -414,7 +414,7 @@ export function FAQ() {
         ],
         [
           "How can I print my certificate?",
-          "Open My Certificates under Quick Services. Download an available certificate and print the saved copy.",
+          "Select Print Certificate under Quick Services. Download an available certificate and print the saved copy.",
         ],
         [
           "Where can I find my application number?",

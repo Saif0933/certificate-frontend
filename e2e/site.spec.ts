@@ -5,15 +5,13 @@ const actions = {
   "New Registration": "/new-registration",
   "UAM Migration": "/uam-migration",
   "Assisted UAM": "/assisted-uam",
-  "My Certificates": "/dashboard/certificates",
+  "Print Certificate": "/dashboard/certificates",
   "Track Application": "/track-application",
   SOP: "/sop",
   "My Applications": "/dashboard/applications",
-  Notifications: "/dashboard/notifications",
-  "My Profile": "/dashboard/profile",
 };
 
-for (const width of [320, 390, 768, 1280]) {
+for (const width of [320, 390, 600, 768, 1280]) {
   test("Responsive Udyam services " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page, "/");
@@ -37,7 +35,8 @@ for (const width of [320, 390, 768, 1280]) {
     }
     const quick = page.getByRole("region", { name: "Quick Services" });
     const links = quick.getByRole("link");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(4);
+    await expect(links.first()).toHaveText("Print Certificate");
     await expect(links.nth(1)).toHaveText("Track Application");
     await expect(links.nth(2)).toHaveText("SOP");
     await expect(links.nth(2)).toBeInViewport({ ratio: 0.99 });
@@ -53,7 +52,7 @@ for (const width of [320, 390, 768, 1280]) {
       items.map((item) => item.getBoundingClientRect().top),
     );
     expect(new Set(tops).size).toBe(1);
-    if (width <= 680) {
+    if (width <= 535) {
       const next = quick.getByRole("button", { name: "Next quick services" });
       const prev = quick.getByRole("button", {
         name: "Previous quick services",
@@ -61,19 +60,12 @@ for (const width of [320, 390, 768, 1280]) {
       await expect(prev).toBeDisabled();
       await next.click();
       await expect(prev).toBeEnabled();
-      if (width === 320) {
-        await expect(links.nth(3)).toBeInViewport({ ratio: 0.95 });
-        await next.click();
-      }
       await expect(links.last()).toBeInViewport({ ratio: 0.95 });
       await expect(next).toBeDisabled();
       await prev.click();
-      if (width === 320) {
-        await expect(links.nth(1)).toBeInViewport({ ratio: 0.95 });
-        await prev.click();
-      }
       await expect(links.first()).toBeInViewport({ ratio: 0.95 });
     } else {
+      await expect(quick.getByRole("button")).toHaveCount(0);
       for (const link of await links.all())
         await expect(link).toBeInViewport({ ratio: 0.99 });
     }
@@ -143,7 +135,7 @@ test("Services page uses the same registration options", async ({ page }) => {
   ).toHaveCount(4);
   await expect(
     page.getByRole("region", { name: "Quick Services" }).getByRole("link"),
-  ).toHaveCount(6);
+  ).toHaveCount(4);
 });
 
 test("Guests can open the SOP and continue to tracking", async ({ page }) => {
