@@ -1,5 +1,6 @@
 import {
   Tx,
+  ensureGuestOwner,
   db,
   route,
   check,
@@ -78,7 +79,7 @@ const certificates = {
     revoked: true,
   },
 };
-route("post", "/applications", "member", async (q, u) => {
+route("post", "/applications", "applicant", async (q, u) => {
   check(u.role === "USER");
   const service = await db.certificateService.findFirstOrThrow({
     where: {
@@ -92,21 +93,24 @@ route("post", "/applications", "member", async (q, u) => {
     ...service,
     applicant: { name: u.name, email: u.email, mobile: u.mobile },
   };
-  return db.certificateApplication.create({
-    data: {
-      number: "APP-" + random().slice(0, 18).toUpperCase(),
-      userId: u.id,
-      serviceId: snapshot.id,
-      snapshot,
-      status: "DRAFT",
-      applicationStatusHistorys: {
-        create: { actor: u.id, status: "DRAFT", remarks: "" },
+  return db.$transaction(async (t) => {
+    await ensureGuestOwner(t, u);
+    return t.certificateApplication.create({
+      data: {
+        number: "APP-" + random().slice(0, 18).toUpperCase(),
+        userId: u.id,
+        serviceId: snapshot.id,
+        snapshot,
+        status: "DRAFT",
+        applicationStatusHistorys: {
+          create: { actor: u.id, status: "DRAFT", remarks: "" },
+        },
       },
-    },
-    select: { id: true },
+      select: { id: true },
+    });
   });
 });
-route("get", "/applications", "member", async (req, u) => {
+route("get", "/applications", "applicant", async (req, u) => {
   const { page, view, q, status, sort } = z
     .object({
       page: z.coerce.number().int().min(1).max(1000000).default(1),
@@ -246,7 +250,7 @@ route("get", "/applications", "member", async (req, u) => {
     }),
   };
 });
-route("post", "/applications/track", "member", async (q, u) => {
+route("post", "/applications/track", "applicant", async (q, u) => {
   const number = z
     .string()
     .trim()
@@ -291,7 +295,7 @@ route("post", "/applications/track", "member", async (q, u) => {
     },
   };
 });
-route("get", "/applications/:id", "member", async (q, u) => ({
+route("get", "/applications/:id", "applicant", async (q, u) => ({
   paymentMode,
   ...(await db.certificateApplication.findFirstOrThrow({
     where: {
@@ -337,7 +341,7 @@ export function validate(f: any, v: string) {
   );
 }
 for (const action of ["save", "personal", "submit"])
-  route("post", "/applications/:id/" + action, "member", async (q, u) =>
+  route("post", "/applications/:id/" + action, "applicant", async (q, u) =>
     db.$transaction(async (t) => {
       const applicationId = id.parse(q.params.id);
       await lock(t, applicationId);
@@ -401,7 +405,7 @@ for (const action of ["save", "personal", "submit"])
 route(
   "post",
   "/applications/:id/file",
-  "member",
+  "applicant",
   async (q, u) => {
     const applicationId = id.parse(q.params.id),
       key = str.parse(q.body.key);
@@ -443,7 +447,7 @@ route(
   },
   upload,
 );
-route("get", "/documents/:id", "member", async (q, u) => {
+route("get", "/documents/:id", "applicant", async (q, u) => {
   const d = await db.applicationDocument.findFirstOrThrow({
     where: {
       id: id.parse(q.params.id),
@@ -522,7 +526,7 @@ route("post", "/applications/:id/call", "staff", async (q, u) =>
     await audit(t, u.id, "call", a.id);
   }),
 );
-route("post", "/applications/:id/status", "member", async (q, u) =>
+route("post", "/applications/:id/status", "applicant", async (q, u) =>
   db.$transaction(async (t) => {
     const key = id.parse(q.params.id);
     await lock(t, key);

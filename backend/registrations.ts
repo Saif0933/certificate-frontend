@@ -8,7 +8,7 @@ import {
 import { z } from "zod";
 import districts from "../app/districts.json";
 import { registrationPaths } from "../shared/registration";
-import { audit, check, db, id, notify, random, route, str } from "./core";
+import { audit, check, db, ensureGuestOwner, id, notify, random, route, str } from "./core";
 import { lock, move } from "./applications";
 import { scan, upload } from "./storage";
 
@@ -163,7 +163,7 @@ async function uploadFields(file?: Express.Multer.File) {
 route(
   "post",
   "/registrations",
-  "member",
+  "applicant",
   async (req, user) => {
     check(user.role === "USER");
     const {
@@ -205,6 +205,7 @@ route(
     const status = "PAYMENT_PENDING";
     try {
       return await db.$transaction(async (t) => {
+        await ensureGuestOwner(t, user);
         const created = await t.certificateApplication.create({
           data: {
             userId,
@@ -255,7 +256,7 @@ route(
 route(
   "post",
   "/registrations/:id/correct",
-  "member",
+  "applicant",
   async (req, user) => {
     check(user.role === "USER");
     const applicationId = id.parse(req.params.id);

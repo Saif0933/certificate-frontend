@@ -1,10 +1,14 @@
-import { signIn } from "./sign-in";
 import { reviewPayment } from "./payment-proof";
 import { expect, test, type Page } from "@playwright/test";
 
-async function openForm(page: Page, title: string, width: number, linkTitle = title) {
+async function openForm(
+  page: Page,
+  title: string,
+  width: number,
+  linkTitle = title,
+) {
   await page.setViewportSize({ width, height: 800 });
-  await signIn(page);
+  await page.goto("/");
   await page
     .getByRole("main")
     .getByRole("link", { name: linkTitle, exact: true })
@@ -187,11 +191,14 @@ for (const width of [320, 1280]) {
   );
 }
 
-test("A signed-in user can complete a test payment without submitting UAM data", async ({
+test("A guest can complete a test payment without submitting UAM data", async ({
   page,
 }) => {
-  await signIn(page, "/uam-migration");
-  await expect(page.getByLabel("Applicant name")).toHaveValue("Demo Visitor");
+  await page.goto("/uam-migration");
+  await expect(page.getByLabel("Applicant name")).toHaveValue("");
+  await page.getByLabel("Applicant name").fill("Demo Visitor");
+  await page.getByLabel("Mobile number").fill("9876543210");
+  await page.getByLabel("Email ID").fill("visitor@example.test");
   await page.getByLabel("UAM number").fill("XX00A9999999");
   await page.getByRole("combobox", { name: "State" }).selectOption("Bihar");
   await page.getByLabel("No", { exact: true }).check();

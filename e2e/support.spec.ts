@@ -1,12 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./sign-in";
 
 test("Home offers floating contact links and a public contact form", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/");
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const whatsapp = page.getByRole("link", { name: "WhatsApp" });
   const call = page.getByRole("link", { name: "Call us" });
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\//);
@@ -37,7 +36,7 @@ async function checkLayout(page: Page) {
   await logo.locator("img").evaluate((img: HTMLImageElement) => img.decode());
   expect((await logo.boundingBox())!.height).toBeLessThan(48);
   expect(
-    (await header.getByRole("button", { name: "Logout" }).boundingBox())!
+    (await header.getByRole("link", { name: "Contact Us" }).boundingBox())!
       .height,
   ).toBeLessThan(48);
 }
@@ -45,7 +44,7 @@ async function checkLayout(page: Page) {
 for (const width of [320, 768, 1024, 1440]) {
   test("Contact and What's New at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 768 ? 320 : 850 });
-    await signIn(page);
+    await page.goto("/");
     await checkLayout(page);
     const main = page.getByRole("main");
     const all = main.getByRole("link", { name: "View all updates" });
@@ -58,7 +57,7 @@ for (const width of [320, 768, 1024, 1440]) {
       await expect(menu.getByRole("link")).toHaveText([
         "Home",
         "Registration",
-        "Contact Us",
+        "Quick Services",
         "How It Works",
         "FAQs",
       ]);
@@ -66,9 +65,11 @@ for (const width of [320, 768, 1024, 1440]) {
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(menu).toBeHidden();
-      await toggle.click();
     }
-    await menu.getByRole("link", { name: "Contact Us" }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Contact Us" })
+      .click();
     await expect(page).toHaveURL("/contact");
     await expect(
       main.getByRole("heading", { name: "Get in touch" }),
@@ -100,17 +101,18 @@ for (const width of [320, 768, 1024, 1440]) {
 }
 
 test("Guest header offers Contact Us at all sizes", async ({ page }) => {
-  await page.goto("/login");
-  await page.locator("#login-email").waitFor();
+  await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   const header = page.getByRole("banner");
-  const login = header.getByRole("link", { name: "Login" });
+  await expect(header.getByRole("link", { name: "Login" })).toHaveCount(0);
   const contact = header.locator('a[href="/contact"]');
   const toggle = header.getByRole("button", { name: "Toggle menu" });
   for (const width of [280, 295, 320, 375, 443, 768, 960, 961, 1280, 1920]) {
     await page.setViewportSize({ width, height: 766 });
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(82);
-    expect((await login.boundingBox())!.height).toBeLessThan(48);
+    await expect(contact).toHaveCount(1);
+    await expect(contact).toBeVisible();
+    expect((await contact.boundingBox())!.height).toBeLessThan(48);
     expect(await header.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
       true,
     );

@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { redirect, usePathname } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { client, useData } from "../client";
 import {
@@ -20,7 +19,7 @@ import { Updates } from "../support";
 import { Contact } from "../contact";
 import { SOP } from "../sop";
 import { TrackApplication } from "../track-application";
-import { Welcome } from "../welcome";
+import { demo } from "../demo";
 const loading = () => (
   <div className="wrap py-8" role="status">
     Loading…
@@ -32,76 +31,25 @@ const RegistrationForm = dynamic(
   { loading },
 );
 function Portal() {
-  const [login, setLogin] = useState<{ service?: string } | null>({});
-  const path = usePathname() ?? "/",
-    [, page, code, key] = path.split("/"),
-    user = useData("/me");
+  const path = usePathname() ?? "/";
+  const [, page, code, key] = path.split("/");
   const contact = ["/contact", "/support"].includes(path);
-  const publicPage =
-    contact ||
-    [
-      "verify",
-      "sop",
-      "track-application",
-      "login",
-      "register",
-      "forgot",
-      "reset",
-      "confirm-email",
-      "terms",
-      "privacy",
-      "refunds",
-    ].includes(page);
-  if (!publicPage && user.isError)
-    return (
-      <main className="wrap stack">
-        <h1>Unable to connect</h1>
-        <p>Check your connection and try again.</p>
-        <button onClick={() => user.refetch()}>Retry</button>
-      </main>
-    );
-  if (!publicPage && !user.data) {
-    function dismiss() {
-      if (path !== "/") window.history.replaceState(null, "", "/");
-      setLogin(null);
-    }
-    function requireLogin(service: string) {
-      setLogin({ service });
-    }
-    return (
-      <>
-        <div inert={user.isLoading}>
-          <Header path="/" onLogin={() => setLogin({})} />
-          <main>
-            <QuickServices requireLogin={requireLogin} />
-            <Home requireLogin={requireLogin} />
-          </main>
-          <Footer />
-        </div>
-        {!user.isLoading && login && (
-          <Welcome
-            onDismiss={dismiss}
-            onSignedIn={() =>
-              login.service ? location.assign(login.service) : location.reload()
-            }
-          />
-        )}
-      </>
-    );
-  }
-
+  const dashboard = page === "dashboard";
+  const user = useData(dashboard && !demo ? "/me" : "");
+  if (page === "login" || page === "register") redirect("/");
+  const visitor = user.data ?? { role: "USER", guest: true };
   return (
     <>
-      <Header path={path} user={user.data} />
+      <Header path={path} />
       <main>
-        {user.data && <QuickServices />}
+        <QuickServices />
         {!page ? (
           <Home />
         ) : isRegistrationPath(path) ? (
-          <RegistrationForm key={path} path={path} user={user.data} />
+          <RegistrationForm key={path} path={path} />
         ) : page === "services" ? (
           code ? (
-            <Service code={code} user={user.data} />
+            <Service code={code} />
           ) : (
             <Services />
           )
@@ -118,12 +66,16 @@ function Portal() {
         ) : path === "/sop" ? (
           <SOP />
         ) : path === "/track-application" ? (
-          <TrackApplication signedIn={!!user.data} loading={user.isLoading} />
+          <TrackApplication />
         ) : page === "dashboard" ? (
-          <Dashboard user={user.data} page={code || "overview"} appId={key} />
-        ) : ["login", "register", "forgot", "reset", "confirm-email"].includes(
-            page,
-          ) ? (
+          user.isLoading ? (
+            loading()
+          ) : user.isError ? (
+            <button onClick={() => user.refetch()}>Retry</button>
+          ) : (
+            <Dashboard user={visitor} page={code || "overview"} appId={key} />
+          )
+        ) : ["forgot", "reset", "confirm-email"].includes(page) ? (
           <Auth page={page} />
         ) : ["privacy", "terms", "refunds", "about"].includes(page) ? (
           <Info page={page} />

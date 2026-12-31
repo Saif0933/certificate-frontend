@@ -1,34 +1,6 @@
 import { forms, isRegistrationPath } from "./registration-options";
-import { demoId, demoLogin, demoFee, demoMethods, services } from "./demo";
-const sessionKey = "certifyone.demo.session";
-const accountKey = (email: string) => "certifyone.demo.account." + email;
-const previewKey = "certifyone.demo.preview";
-
-async function passwordKey(password: string, salt: string) {
-  if (!crypto.subtle)
-    throw Error(
-      "Open this site over HTTPS or localhost for personal accounts, or use the demo login.",
-    );
-  const encode = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encode.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      hash: "SHA-256",
-      salt: encode.encode(salt),
-      iterations: 600000,
-    },
-    key,
-    256,
-  );
-  return btoa(String.fromCharCode(...new Uint8Array(bits)));
-}
+import { demoId, demoFee, demoMethods, services } from "./demo";
+const guestKey = "udyamseva.demo.guest";
 
 export async function demoRequest(url: string, data?: any): Promise<any> {
   if (url === "/content")
@@ -36,12 +8,11 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       about:
         "Try the full Udyamseva application flow with fictional details, simulated payments and sample certificates.",
       privacy:
-        "Demo accounts, applications and tickets are saved in this browser. Use fictional details and a unique test password. Clear site data to remove your demo records.",
+        "Demo applications are saved in this browser. Use fictional details. Clear site data to remove your demo records.",
       terms:
         "Use fictional details and the supplied test payment options. All certificates are samples with no official validity.",
       refunds: "Demo payments do not move money. No refund is needed.",
-      contact:
-        "Sign in to try a support ticket. Demo tickets stay in this browser and are not sent to staff.",
+      contact: "Demo requests stay in this browser and are not sent to staff.",
     };
   if (url === "/services") return services;
   if (url.startsWith("/services/"))
@@ -60,122 +31,10 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
         }
       : { status: "NOT_FOUND" };
   }
-  if (url === "/auth/logout") {
-    sessionStorage.removeItem(sessionKey);
-    return {};
-  }
-  const signingIn = url === "/auth/login";
-  const registering = url === "/auth/register";
-  const session = sessionStorage.getItem(sessionKey);
-  const email =
-    signingIn || registering ? data.email.trim().toLowerCase() : session;
-  if (!email) {
-    if (url === "/me" && !data) return null;
-    throw Error("Please log in to your demo account.");
-  }
-  // The published credentials only open an isolated, tab-local sample profile.
-  const preview = signingIn
-    ? email === demoLogin.email && data.password === demoLogin.password
-    : !registering && session === previewKey;
-  const key = preview ? previewKey : accountKey(email);
-  const storage = preview ? sessionStorage : localStorage;
-  let account = JSON.parse(
-    storage.getItem(key) || sessionStorage.getItem(key) || "null",
-  );
-  const save = () => {
-    storage.setItem(key, JSON.stringify(account));
-    if (!preview) sessionStorage.removeItem(key);
-  };
-  if (registering && email === demoLogin.email)
-    throw Error(
-      "This email is reserved for the demo. Use another email to register.",
-    );
-  if (registering && account)
-    throw Error("This email is already registered. Please log in.");
-  if (registering || (signingIn && preview && !account)) {
-    const id = demoId();
-    account = {
-      user: {
-        id,
-        email,
-        role: "USER",
-        name: preview ? "Demo User" : data.name.trim(),
-        mobile: preview ? "9000000000" : data.mobile,
-        preview,
-      },
-      password: preview ? undefined : await passwordKey(data.password, id),
-      applications: [],
-      tickets: [],
-      notifications: [
-        {
-          id: "welcome",
-          createdAt: new Date().toISOString(),
-          message: "Welcome to the Udyamseva demo.",
-        },
-      ],
-    };
-    save();
-    if (registering) return {};
-  }
-  if (signingIn) {
-    if (
-      !account ||
-      (!preview &&
-        account.password !==
-          (await passwordKey(data.password, account.user.id)))
-    )
-      throw Error("Incorrect email or password.");
-    sessionStorage.setItem(sessionKey, preview ? previewKey : email);
-    return {};
-  }
-  if (!account) throw Error("Demo session expired.");
-  const { user, applications, tickets, notifications } = account;
+  const applications = JSON.parse(localStorage.getItem(guestKey) || "[]");
+  const save = () =>
+    localStorage.setItem(guestKey, JSON.stringify(applications));
   const now = new Date().toISOString();
-  if (url === "/me") {
-    if (data) {
-      user.name = data.name;
-      user.mobile = data.mobile;
-      save();
-    }
-    return user;
-  }
-  if (url === "/auth/change") {
-    if (preview) throw Error("The demo password is fixed.");
-    if (data.password !== data.confirm) throw Error("Passwords must match");
-    if ((await passwordKey(data.current, user.id)) !== account.password)
-      throw Error("Incorrect current password");
-    account.password = await passwordKey(data.password, user.id);
-    save();
-    sessionStorage.removeItem(sessionKey);
-    return {};
-  }
-  if (url === "/notifications") return notifications;
-  if (url === "/notifications/welcome") {
-    notifications[0].read = true;
-    save();
-    return {};
-  }
-  if (url === "/support") {
-    if (!data) return tickets;
-    const ticket = data.id
-      ? tickets.find((t: any) => t.id === data.id)
-      : {
-          id: demoId(),
-          subject: data.subject,
-          userId: user.id,
-          supportMessages: [],
-        };
-    if (!data.id) tickets.unshift(ticket);
-    ticket.supportMessages.push({
-      id: demoId(),
-      userId: user.id,
-      body: data.body,
-      createdAt: now,
-    });
-    ticket.closed = !!data.closed;
-    save();
-    return ticket;
-  }
   if (url.startsWith("/applications")) {
     const pending = applications.filter(
       (a: any) =>
@@ -278,7 +137,7 @@ export async function demoRequest(url: string, data?: any): Promise<any> {
       id: demoId(),
       ...(registration && { requestId: data.requestId, submitted: now }),
       number: "DEMO-" + (applications.length + 1),
-      user,
+      user: { name: "", mobile: "", email: "" },
       snapshot,
       status,
       issuedCertificates: [],

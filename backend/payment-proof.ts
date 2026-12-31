@@ -16,7 +16,7 @@ const awaitingReview = {
 route(
   "post",
   "/payments/:id/proof",
-  "member",
+  "applicant",
   async (req, user) => {
     check(user.role === "USER");
     const paymentId = id.parse(req.params.id);

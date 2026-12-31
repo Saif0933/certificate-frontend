@@ -1,4 +1,3 @@
-import { signIn } from "./sign-in";
 import { test, expect } from "@playwright/test";
 
 const actions = {
@@ -14,7 +13,7 @@ const actions = {
 for (const width of [320, 390, 600, 768, 1280]) {
   test("Responsive Udyam services " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await signIn(page, "/");
+    await page.goto("/");
     await expect(
       page.getByRole("heading", { name: /Udyam Registration Certificate/ }),
     ).toBeVisible();
@@ -87,8 +86,12 @@ for (const width of [320, 390, 600, 768, 1280]) {
       await page.getByRole("button", { name: "Toggle menu" }).click();
       await expect(
         menu.getByRole("link", { name: "Quick Services" }),
-      ).toHaveCount(0);
-      await menu.getByRole("link", { name: "Contact Us" }).click();
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Contact Us" })
+        .click();
       await expect(page).toHaveURL("/contact");
       await expect(page.getByLabel("Number", { exact: true })).toBeVisible();
     } else {
@@ -102,32 +105,21 @@ for (const width of [320, 390, 600, 768, 1280]) {
   });
 }
 
-for (const signedIn of [false, true]) {
-  test(`UAP card stays inactive for ${signedIn ? "members" : "guests"}`, async ({
-    page,
-  }) => {
-    if (signedIn) await signIn(page);
-    else {
-      await page.goto("/");
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "Close" })
-        .click();
-    }
-    const card = page
-      .getByRole("main")
-      .getByRole("link", { name: "UAP Registration" });
-    await expect(card).toBeDisabled();
-    await expect(card).not.toHaveAttribute("href");
-    await card.click({ force: true });
-    await expect(page).toHaveURL("/");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    expect(page.context().pages()).toHaveLength(1);
-  });
-}
+test("UAP card stays inactive for guests", async ({ page }) => {
+  await page.goto("/");
+  const card = page
+    .getByRole("main")
+    .getByRole("link", { name: "UAP Registration" });
+  await expect(card).toBeDisabled();
+  await expect(card).not.toHaveAttribute("href");
+  await card.click({ force: true });
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(page.context().pages()).toHaveLength(1);
+});
 
 test("Services page uses the same registration options", async ({ page }) => {
-  await signIn(page, "/services");
+  await page.goto("/services");
   await expect(
     page
       .getByRole("region", { name: "Registration Options" })
@@ -141,7 +133,7 @@ test("Services page uses the same registration options", async ({ page }) => {
 test("Guests can open the SOP and continue to tracking", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "SOP", exact: true }).click();
   await expect(page).toHaveURL("/sop");
   await expect(
@@ -162,12 +154,12 @@ test("Guests can open the SOP and continue to tracking", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  await page.getByRole("link", { name: "Track Application" }).click();
+  await page.locator("a.btn[href='/track-application']").click();
   await expect(page.getByLabel("Tracking number")).toBeVisible();
 });
 
 test("SOP opens the new registration form directly", async ({ page }) => {
-  await signIn(page);
+  await page.goto("/");
   await page.getByRole("link", { name: "SOP", exact: true }).click();
   await page
     .getByRole("main")

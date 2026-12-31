@@ -51,7 +51,6 @@ function AdminLogin() {
   const [staffChallenge, setStaffChallenge] = useState(false);
   return (
     <Login
-      admin
       staffChallenge={staffChallenge}
       submit={async (data) => {
         const session = await post("/auth/login", { ...data, adminOnly: true });

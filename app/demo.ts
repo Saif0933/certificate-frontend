@@ -1,9 +1,4 @@
 export const demo = process.env.NEXT_PUBLIC_STATIC_DEMO === "true";
-export const demoLogin = {
-  email: "demo@example.com",
-  password: "DemoPass1234",
-};
-
 export const demoMethods = ["UPI", "Debit Card", "Credit Card"] as const;
 export const demoFee = 49900;
 export const services = ["Graduation", "Participation", "Experience"].map(

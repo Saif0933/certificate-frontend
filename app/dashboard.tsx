@@ -363,10 +363,15 @@ export default function Dashboard({ page, user, appId }: any) {
     ...(admin ? ["catalog", "users", "reports", "audit"] : []),
     ...(user.role === "SUPER_ADMIN" ? ["settings"] : []),
     ...(!demo ? ["support"] : []),
-    "notifications",
-    "profile",
+    ...(user.guest ? [] : ["notifications", "profile"]),
   ];
 
+  if (user.guest && !links.includes(page))
+    return (
+      <p className="wrap">
+        Page unavailable. <a href="/">Go home</a>
+      </p>
+    );
   return (
     <div className="workspace wrap">
       <Button
@@ -379,7 +384,7 @@ export default function Dashboard({ page, user, appId }: any) {
         Dashboard menu
       </Button>
       <aside id="dashboard-links" className={open ? "stack" : "stack folded"}>
-        <b>{user.name}</b>
+        {!user.guest && <b>{user.name}</b>}
         {admin && <a href="/admin">Admin overview</a>}
         {links.map((k) => (
           <a
@@ -393,7 +398,7 @@ export default function Dashboard({ page, user, appId }: any) {
           </a>
         ))}
         <a href="/contact">Contact Us</a>
-        <button onClick={logout}>Log out</button>
+        {!user.guest && <button onClick={logout}>Log out</button>}
       </aside>
       <div className="stack">
         {appId ? (
@@ -401,10 +406,18 @@ export default function Dashboard({ page, user, appId }: any) {
         ) : (
           <>
             <h1>{label(page)}</h1>
+            {user.guest && (
+              <p>
+                Only applications from this browser appear here.{" "}
+                {demo
+                  ? "Clearing site data removes demo records."
+                  : "Access lasts up to 30 days. Save your tracking number before clearing cookies."}
+              </p>
+            )}
             {records.includes(page) ? (
               <>
                 <Records key={page} {...{ page, user }} />
-                {page === "overview" && (
+                {page === "overview" && !user.guest && (
                   <Management page="notifications" user={user} />
                 )}
               </>
@@ -443,7 +456,7 @@ export default function Dashboard({ page, user, appId }: any) {
                       }}
                       submit={async (data: any) => {
                         await post("/auth/change", data);
-                        location.assign("/login");
+                        location.assign("/");
                       }}
                     />
                   </>

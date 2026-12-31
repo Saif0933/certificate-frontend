@@ -147,7 +147,7 @@ route("post", "/certificates/:id/revoke", "admin", async (q, u) =>
     await audit(t, u.id, "revoked", c.id);
   }),
 );
-route("get", "/certificates/:id", "member", async (q, u) => {
+route("get", "/certificates/:id", "applicant", async (q, u) => {
   const c = await db.issuedCertificate.findFirstOrThrow({
     where: {
       id: id.parse(q.params.id),

@@ -1,4 +1,3 @@
-import { signIn } from "./sign-in";
 import { reviewPayment } from "./payment-proof";
 import { test, expect } from "@playwright/test";
 
@@ -12,11 +11,13 @@ for (const method of ["UPI", "Debit Card", "Credit Card"]) {
       process.env.NEXT_PUBLIC_STATIC_DEMO === "false",
       "Requires static demo mode",
     );
-    await signIn(page);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await page.goto("/services/graduation");
     await button("Start application").click();
+    await page.getByLabel("Full name").fill("Test Applicant");
+    await page.getByLabel("Email address").fill("visitor@example.test");
+    await page.getByLabel("Mobile number").fill("9876543210");
     await button("Continue").click();
     await button("Continue to payment").click();
     await expect(button("Pay ₹499")).toBeDisabled();

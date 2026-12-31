@@ -47,9 +47,11 @@ export const useData = (url: string) =>
     queryKey: [url],
     queryFn: async ({ signal }) => {
       try {
+        if (url === "/me" && !document.cookie.includes("portal_session=1"))
+          return null;
         return await get(url, signal);
       } catch (error) {
-        // Keep the guest dialog mounted while queries refresh after signup.
+        // A browser without an account can use the applicant dashboard.
         if (
           url === "/me" &&
           axios.isAxiosError(error) &&

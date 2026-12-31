@@ -16,7 +16,7 @@ For an optimized local preview, run `npm run build` followed by `npm run dev -- 
 
 The default frontend uses the API. PAYMENT_MODE=demo simulates checkout with server-side amounts. Accounts, documents, tracking, test screenshots, reviews and support tickets are persisted. Use fictional data. Only the chosen test method is submitted. A demo order cannot issue an official certificate and is excluded from monetary totals. Administrators sign in with MFA and can verify or reject screenshots with a reason. Replacing a rejected screenshot requires no additional payment. Demo refunds complete locally. Set the support mailbox in Settings or CONTACT_EMAIL.
 
-Users sign in with the email and password they registered. To verify an email, follow the emailed link or select **Resend verification email** in the dashboard's **Profile** section. Local Docker development also shows a six-digit code there that expires in five minutes. Set LOCAL_OTP_PREVIEW=0 to disable the local preview.
+Applicants can start any available service directly. Use the same browser profile for **My Applications**, tracking, payments and certificates. A signed, HTTP-only cookie grants access to guest submissions for up to 30 days. Clearing cookies or using another browser removes access to those records. Save the tracking number for support. Anyone using that browser profile can see the records during this period.
 
 For the first local administrator, verify a separate account through [Mailpit](http://localhost:18025), then run `npm run bootstrap -- --local` interactively and enroll the authenticator. The command only targets the local certify database.
 
@@ -26,17 +26,19 @@ Continue to payment creates a ₹499 test checkout. No money moves and form deta
 
 Set NEXT_PUBLIC_STATIC_DEMO=true before starting development or building to explicitly select the standalone browser demo. Clear the flag and rebuild to return to the connected portal.
 
-The login dialog opens on arrival. Choose **Fill demo details** or enter `demo@example.com` and `DemoPass1234`, then select **Login**. This sample profile and its test activity stay in the current tab. The demo login is unavailable in backend mode. For a separate profile, create an account with fictional details and a unique test password, then sign in using the same email and password to continue to the requested service. The browser remembers accounts, applications and simulated payments for that site. Sign-in sessions are per tab. Clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
+The demo opens directly. Applications and simulated payments are stored in this browser profile. Use fictional details and clear site data to reset the demo. Sample PDFs use fictional names and IDs from `SAMPLE-001` to `SAMPLE-003`.
 
 ## Local registration backend
 
-With Node 22, the project dependencies, Docker Desktop and a development `.env` containing `POSTGRES_PASSWORD`, `JWT_SECRET`, `MFA_KEY` and `MAIL_FROM`, run `npm run backend:local`. Open [the local registration portal](http://localhost:3118). Use a new account and fictional details. Browser demo accounts are separate.
+With Node 22, the project dependencies, Docker Desktop and a development `.env` containing `POSTGRES_PASSWORD`, `JWT_SECRET`, `MFA_KEY` and `MAIL_FROM`, run `npm run backend:local`. Open [the local registration portal](http://localhost:3118). Apply directly with fictional details. Browser demo data is separate.
 
 The launcher starts the `udyamseva-check` Compose project, uses PostgreSQL on 55438 and Redis on 56388, deploys migrations, seeds three registration services, builds Next.js in API mode and starts the API on 4108 and the email worker. Wait for ClamAV to finish loading before uploading a document. Verification messages go to [Mailpit](http://localhost:18025). The launcher disables live payment credentials and certificate issuance. It does not start object storage for the separate generic certificate workflow.
 
 The opt-in development seed `IMPORT_REGISTRATIONS=yes` adds missing checkout services at ₹499 each without changing existing assignments or prices. The live catalogue remains admin-managed. Stop the development stack before switching Compose projects since they share host ports. Rebuild before switching the mode of a production build.
 
-For a browser check against the local backend, set `BACKEND_E2E=1` and `ORIGIN=http://localhost:3118` in a separate terminal and run `npm run e2e -- backend-registration.spec.ts`. This creates a synthetic account and three applications. Stop the launcher with Ctrl+C. Stop its containers with `docker compose -p udyamseva-check -f compose.yaml -f compose.local.yaml stop`. Database volumes persist.
+For a browser check against the local backend, set `BACKEND_E2E=1` and `ORIGIN=http://localhost:3118` in a separate terminal and run `npm run e2e -- backend-registration.spec.ts`. This creates three guest applications. Stop the launcher with Ctrl+C. Stop its containers with `docker compose -p udyamseva-check -f compose.yaml -f compose.local.yaml stop`. Database volumes persist.
+
+For an isolated API test, use a dedicated database named `certify_guest_test`. Apply migrations and seed it with `IMPORT_REFERENCE=yes` and `IMPORT_REGISTRATIONS=yes`. Set `PAYMENT_MODE=demo`, `GUEST_INTEGRATION=1` and `VERCEL=1` to use database-backed rate limits, then run `npm test -- backend/guest.test.ts`.
 
 ## Local use with the backend
 
@@ -44,10 +46,10 @@ Set `NEXT_PUBLIC_STATIC_DEMO=false` before starting development or building the 
 
 The current workspace has an ignored development environment. Keep this file private. Local SMTP delivers to [Mailpit](http://localhost:18025), which has no inbox authentication. Use synthetic information only. Do not expose development ports to other machines.
 
-1. Open [CertifyOne](http://localhost:3108) and register. Customers can sign in immediately with their email and password. Verify the email in Mailpit to receive application updates by email. Staff need verified email and an authenticator code. The origin must match exactly, including the port.
-2. For first admin setup use a separate verified account. Run `npm run bootstrap` in a private interactive terminal. It prompts for that email and a TOTP enrollment code. It refuses to run if a super admin exists. Clear terminal history and scrollback. Log back in with MFA. Public signup always creates a USER.
+1. Open [CertifyOne](http://localhost:3108) and select a registration service. Staff need verified email and an authenticator code. The origin must match exactly, including the port.
+2. For first admin setup use a separate verified account. Run `npm run bootstrap` in a private interactive terminal. It prompts for that email and a TOTP enrollment code. It refuses to run if a super admin exists. Clear terminal history and scrollback. Log back in with MFA.
 3. In Catalog create the issuer template, category and service, add any required document and image fields, and publish. Fees and fixed taxes are integer paise. Set field keys once, options as comma-separated values and numeric limits as values or character lengths. The initial service, pricing, applicant and template are frozen at draft creation.
-4. Apply with a customer account. Save a draft, upload evidence and submit. Staff can be promoted by the super admin under Users. Use securely provisioned base32 TOTP secrets. Support access is scoped to assigned cases. Only administrators can make final payment or issuance decisions.
+4. Apply in a separate browser profile from the administrator. Save a draft, upload evidence and submit. Staff can be promoted by the super admin under Users. Use securely provisioned base32 TOTP secrets. Support access is scoped to assigned cases. Only administrators can make final payment or issuance decisions.
 5. Start review, log a call with USER_CONFIRMED, confirm the application and separately enable payment. Use the simulated checkout while PAYMENT_MODE=demo. An application in paid review can be sent back for corrections without requiring a second payment.
 6. After manual payment verification, approve or reject with remarks. Paid rejections create a full refund request for an administrator to process under Refunds. For issuance use a private official PDF or generate a PDF with QR. Only use an organization with documented authority and list its exact name in AUTHORIZED_ISSUERS. Leave the development issuer disabled. Reissuing revokes the old record.
 7. Public verification accepts the generated number or code. QR codes open the same route. The portal never publishes holder names. Uploaded PDFs are preserved unchanged, so their existing content must be checked manually.
@@ -147,5 +149,5 @@ Local checks were grouped across milestones. They were not run separately after 
 Open items before release include provider and issuer onboarding, independent security and accessibility assessment, full load and disaster recovery testing, external delivery and TLS checks, live gateway testing of refunds and retries, configurable refund policy enforcement beyond full refunds, per-record retention and consent administration, expanded OpenAPI response examples, template logos and multilingual font support. Website copy is editable and needs operator review. Keep the system in development until those checks are complete.
 
 
-
+jab koi floating whatapp or contact pe click kare to contact ho or wahtapp pe click kare to is number k user se chat ho  7783889294 do it without any mistake
 

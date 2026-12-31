@@ -103,25 +103,51 @@ const paymentDetail = {
       number: true,
       status: true,
       service: { select: { name: true } },
+      snapshot: true,
       user: { select: { id: true, name: true, email: true, mobile: true } },
     },
   },
 } satisfies Prisma.PaymentOrderSelect;
+
+function presentPayment(
+  row: Prisma.PaymentOrderGetPayload<{ select: typeof paymentDetail }>,
+): PaymentRow {
+  const { snapshot, user, ...application } = row.application;
+  const applicant = user.id.startsWith("cguest")
+    ? frozen.safeParse(snapshot).data?.applicant
+    : undefined;
+  return {
+    ...row,
+    application: {
+      ...application,
+      user: applicant
+        ? {
+            id: user.id,
+            name: String(applicant.name || "Guest"),
+            email: String(applicant.email || ""),
+            mobile: String(applicant.mobile || ""),
+          }
+        : user,
+    },
+  };
+}
 
 route(
   "get",
   "/admin/records/payments/:id",
   "admin",
   async (req): Promise<PaymentRow> =>
-    db.paymentOrder.findUniqueOrThrow({
-      where: { id: id.parse(req.params.id) },
-      select: paymentDetail,
-    }),
+    presentPayment(
+      await db.paymentOrder.findUniqueOrThrow({
+        where: { id: id.parse(req.params.id) },
+        select: paymentDetail,
+      }),
+    ),
 );
 
 route("get", "/admin/records/summary", "admin", async (): Promise<Summary> => {
   const [users, applications, collected, pending] = await db.$transaction([
-    db.user.count(),
+    db.user.count({ where: { userRoles: { some: {} } } }),
     db.certificateApplication.count({ where: { status: { not: "DRAFT" } } }),
     db.payment.aggregate({
       where: {
@@ -149,6 +175,7 @@ route("get", "/admin/records/users", "admin", async (req) => {
     })
     .parse(req.query);
   const where: Prisma.UserWhereInput = {
+    userRoles: { some: {} },
     ...(q && accountSearch(q)),
     ...(status === "UNVERIFIED"
       ? { verified: false }
@@ -237,7 +264,7 @@ route("get", "/admin/records/payments", "admin", async (req) => {
       skip: (page - 1) * pageSize,
     }),
   ]);
-  return { total, rows: rows satisfies PaymentRow[] };
+  return { total, rows: rows.map(presentPayment) };
 });
 
 const applicantFields = sections.flatMap((s) => s.fields);

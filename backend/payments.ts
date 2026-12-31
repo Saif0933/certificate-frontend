@@ -58,7 +58,7 @@ function checkoutKey() {
   return process.env.RAZORPAY_ID;
 }
 // A demo attempt never uses client pricing or gateway credentials.
-route("post", "/applications/:id/pay", "member", async (q, u) => {
+route("post", "/applications/:id/pay", "applicant", async (q, u) => {
   check(paymentMode === "demo" && u.role === "USER");
   const { method } = z
     .object({ method: z.enum(["UPI", "Debit Card", "Credit Card"]) })
@@ -127,7 +127,7 @@ route("post", "/applications/:id/pay", "member", async (q, u) => {
     return payment;
   });
 });
-route("post", "/applications/:id/order", "member", async (q, u) =>
+route("post", "/applications/:id/order", "applicant", async (q, u) =>
   db.$transaction(
     async (t) => {
       const applicationId = id.parse(q.params.id);
@@ -179,7 +179,7 @@ route("post", "/applications/:id/order", "member", async (q, u) =>
     { timeout: 15000 },
   ),
 );
-route("post", "/payments/verify", "member", async (q, u) => {
+route("post", "/payments/verify", "applicant", async (q, u) => {
   const order = await db.paymentOrder.findFirstOrThrow({
     where: {
       gateway: "RAZORPAY",
@@ -462,7 +462,7 @@ route("post", "/refunds/:id", "admin", async (q, u) => {
       );
   });
 });
-route("get", "/payments/:id/receipt", "member", async (q, u, res) => {
+route("get", "/payments/:id/receipt", "applicant", async (q, u, res) => {
   const p = await db.payment.findFirstOrThrow({
     where: {
       id: id.parse(q.params.id),

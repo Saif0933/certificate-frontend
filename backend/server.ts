@@ -15,6 +15,7 @@ app.get("/api/openapi.json", (_q, r) =>
     info: { title: "Udyamseva", version: "1" },
     components: {
       securitySchemes: {
+        guest: { type: "apiKey", in: "cookie", name: "portal_guest" },
         access: { type: "apiKey", in: "cookie", name: "access" },
         refresh: { type: "apiKey", in: "cookie", name: "refresh" },
       },

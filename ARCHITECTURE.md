@@ -4,6 +4,10 @@ One origin via Nginx or Next rewrites. Browser → Next App Router + React Query
 Users ↔ roles ↔ permissions. Users own sessions, one-use tokens, tickets → messages, notifications and applications. Category → service → ordered fields. Service references a template. Draft creation freezes service, template and pricing. Application → responses, files, history, assignments, calls, one order → attempts → refund. Unique signed payload digests protect replay. Application → certificate revisions → download logs. Audit entries identify actors. Settings store public content and policy.
 ## API plan
 POST /api/auth/{register,login,refresh,logout,verify,forgot,reset,change}. GET /api/me, /services, /verify/:code. POST /applications, /applications/:id/{save,submit,file,assign,call,status,order,issue}. POST /payments/{verify,webhook}. Staff resources under /admin. Scoped reads enforce ownership or assignment.
+### Guest access
+
+The applicant routes accept a signed `portal_guest` cookie. The server generates a random owner ID and uses it to scope records. On the first saved application or support request, it writes an inactive, roleless owner row for the existing foreign keys. Applicant contact details belong to the application snapshot. Guest cookies expire after 30 days and cannot open account or staff routes. Existing member sessions retain their original access rules.
+
 ### Registration API
 
 Checkout returns the application ID and tracking number. The unique user and request ID pair makes retries safe. The initial status, audit entry and tracking notification are committed together. `POST /api/applications/track` accepts a number, applies the caller's application scope and returns a status summary. Application detail reads include registration fields and file metadata without the file contents.

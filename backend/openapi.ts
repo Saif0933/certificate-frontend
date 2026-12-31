@@ -261,7 +261,9 @@ export function operation(method: string, path: string, access: string) {
         ? [{ refresh: [] }]
         : access === "public"
           ? []
-          : [{ access: [] }],
+          : access === "applicant"
+            ? [{ access: [] }, { guest: [] }]
+            : [{ access: [] }],
     ...(body
       ? {
           requestBody: {

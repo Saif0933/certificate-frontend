@@ -125,7 +125,61 @@ export async function session(sid: string) {
     sid,
   };
 }
-export type Actor = Awaited<ReturnType<typeof session>>;
+export type Actor = Awaited<ReturnType<typeof session>> & { guest?: boolean };
+
+// Guest cookies are independent of staff access and refresh tokens.
+function applicantGuest(q: Request, r: Response): Actor {
+  const token = q.cookies.portal_guest;
+  let owner: string | undefined;
+  if (token) {
+    try {
+      const payload = jwt.verify(token, secret, {
+        algorithms: ["HS256"],
+        audience: "applicant",
+      });
+      if (typeof payload !== "string" && payload.sub && /^cguest[a-f0-9]{32}$/.test(payload.sub))
+        owner = payload.sub;
+    } catch {
+      // Expired or invalid cookies never grant access to an earlier application.
+    }
+  }
+  if (!owner) {
+    check(q.headers["x-portal"] === "1", "Application session required", 401);
+    owner = "cguest" + random().slice(0, 32);
+    r.cookie("portal_guest", jwt.sign({}, secret, {
+      audience: "applicant", subject: owner, expiresIn: "30d",
+    }), {
+      httpOnly: true,
+      secure: origin.startsWith("https:"),
+      sameSite: "strict",
+      path: "/api",
+      maxAge: 30 * 86400000,
+    });
+  }
+  return {
+    id: owner, guest: true, role: "USER", permissions: [], sid: "",
+    name: "", mobile: "", email: "", verified: false,
+  };
+}
+
+// Existing application, ticket and download foreign keys require an owner.
+// This row has no login, credentials, roles or personal contact details.
+export async function ensureGuestOwner(t: Tx, actor: Actor) {
+  if (!actor.guest) return;
+  await t.user.upsert({
+    where: { id: actor.id },
+    create: {
+      id: actor.id,
+      active: false,
+      name: "Guest",
+      email: actor.id + "@guest.invalid",
+      mobile: "",
+      password: "",
+    },
+    update: {},
+    select: { id: true },
+  });
+}
 export const admin = (u: Actor) => ["ADMIN", "SUPER_ADMIN"].includes(u.role);
 export const can = (u: Actor, p: string) =>
   admin(u) || (u.role === "SUPPORT_EXECUTIVE" && u.permissions.includes(p));
@@ -193,7 +247,7 @@ export const endpoints: Record<string, any> = {};
 export function route(
   method: "get" | "post",
   path: string,
-  access: "public" | "member" | "admin" | "super" | "staff",
+  access: "public" | "applicant" | "member" | "admin" | "super" | "staff",
   fn: (q: Request, u: Actor, r: Response) => Promise<any>,
   middleware?: express.RequestHandler,
 ) {
@@ -202,7 +256,9 @@ export function route(
   app[method](
     "/api" + path,
     async (q, r, next) => {
-      if (access !== "public") {
+      if (access === "applicant" && !q.cookies.access && !q.cookies.refresh) {
+        r.locals.actor = applicantGuest(q, r);
+      } else if (access !== "public") {
         let sid;
         try {
           sid = (
@@ -213,10 +269,12 @@ export function route(
         } catch {
           check(false, "Please sign in", 401);
         }
+        check(typeof sid === "string" && sid, "Please sign in", 401);
         const u = await session(sid);
         r.locals.actor = u;
         check(
           access === "member" ||
+            access === "applicant" ||
             (access === "staff" && u.role !== "USER") ||
             (access === "admin" && admin(u)) ||
             u.role === "SUPER_ADMIN",

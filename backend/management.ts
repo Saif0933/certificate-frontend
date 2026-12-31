@@ -7,6 +7,7 @@ import {
   audit,
   check,
   profile,
+  ensureGuestOwner,
   notify,
   env,
 } from "./core";
@@ -30,7 +31,7 @@ route("post", "/notifications/:id", "member", async (q, u) => {
 const pageQuery = z.object({
   page: z.coerce.number().int().min(1).max(1000000).default(1),
 });
-route("get", "/support", "member", async (q, u) => {
+route("get", "/support", "applicant", async (q, u) => {
   const { page } = pageQuery.parse(q.query);
   const where = admin(u) ? {} : { userId: u.id };
   const [total, rows] = await db.$transaction([
@@ -45,17 +46,20 @@ route("get", "/support", "member", async (q, u) => {
   ]);
   return { total, rows };
 });
-route("post", "/support", "member", async (q, u) => {
+route("post", "/support", "applicant", async (q, u) => {
   const body = str.parse(q.body.body),
     userId = u.id;
-  if (!q.body.id)
+  if (!q.body.id) {
+    const subject = str.parse(q.body.subject);
+    await ensureGuestOwner(db, u);
     return db.supportTicket.create({
       data: {
-        subject: str.parse(q.body.subject),
+        subject,
         userId,
         supportMessages: { create: { body, userId } },
       },
     });
+  }
   const ticket = await db.supportTicket.update({
     where: {
       id: id.parse(q.body.id),
@@ -108,6 +112,7 @@ route("get", "/admin/users", "admin", async (req) => {
     .parse(req.query);
   const value = { contains: q, mode: "insensitive" as const };
   const where = {
+    userRoles: { some: {} },
     ...(staff
       ? {
           active: true,

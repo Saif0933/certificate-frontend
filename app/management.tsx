@@ -165,7 +165,7 @@ export function Management({ page, user }: any) {
                   <h3>{x.subject}</h3>
                   {x.supportMessages.map((m: any) => (
                     <p key={m.id}>
-                      {m.userId === user.id
+                      {m.userId === (user.guest ? x.userId : user.id)
                         ? "You"
                         : m.userId === x.userId
                           ? "Applicant"

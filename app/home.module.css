@@ -8,7 +8,6 @@
 }
 .bar nav,
 .account,
-.support,
 .actions,
 .heading,
 .choices a div,
@@ -37,8 +36,7 @@
   border-bottom: 3px solid transparent;
 }
 .bar nav a:hover,
-.bar [aria-current],
-.support:hover {
+.bar nav [aria-current] {
   color: var(--purple);
   border-color: currentColor;
 }
@@ -60,15 +58,6 @@
   border-radius: 9px;
   min-height: 42px;
   gap: 8px;
-}
-.account button[aria-label="Logout"] {
-  padding-inline: 10px;
-}
-.support {
-  gap: 7px;
-}
-.support svg {
-  color: var(--purple);
 }
 .account .burger {
   display: none;
@@ -585,11 +574,12 @@
     font-size: clamp(16px, 5.9vw, 20px);
     gap: 5px;
   }
-  .account a[aria-label="Login"] svg {
+  .account a svg {
     display: none;
   }
-  .account a:global(.btn)[aria-label="Login"] {
-    padding-inline: 13px;
+  .account a:global(.btn) {
+    font-size: 13px;
+    padding-inline: 7px;
   }
   .account {
     gap: 5px;
@@ -603,8 +593,9 @@
   .bar {
     gap: 4px;
   }
-  .account button[aria-label="Logout"] {
-    padding-inline: 8px;
+  .account a:global(.btn) {
+    padding-inline: 5px;
+    font-size: 12px;
   }
   .choices {
     grid-template-columns: minmax(0, 1fr);

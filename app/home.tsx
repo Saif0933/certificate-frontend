@@ -13,18 +13,15 @@ import {
   Headphones,
   // Bell,
   ListChecks,
-  LogOut,
   Menu,
   Printer,
   ShieldCheck,
-  UserRound,
   X,
 } from "lucide-react";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { LatestUpdates } from "./support";
 import { FloatingContact } from "./contact";
-import { logout } from "./client";
 import {
   NewDocument,
   Migration,
@@ -69,9 +66,8 @@ const quickServices = [
     title: "Track Application",
     icon: FileSearch,
     url: "/track-application",
-    public: true,
   },
-  { title: "SOP", icon: BookOpen, url: "/sop", public: true },
+  { title: "SOP", icon: BookOpen, url: "/sop" },
   { title: "My Applications", icon: FileText, url: "/dashboard/applications" },
   // { title: "Notifications", icon: Bell, url: "/dashboard/notifications" },
   // { title: "My Profile", icon: FilePenLine, url: "/dashboard/profile" },
@@ -88,18 +84,15 @@ export function Brand() {
   );
 }
 
-export function Header({ user, path, onLogin }: any) {
+export function Header({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
-  const [desktop, setDesktop] = useState(true);
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 960px)");
     function syncMenu() {
-      setDesktop(!mobile.matches);
       setOpen(false);
     }
-    syncMenu();
     mobile.addEventListener("change", syncMenu);
     return () => mobile.removeEventListener("change", syncMenu);
   }, []);
@@ -138,9 +131,7 @@ export function Header({ user, path, onLogin }: any) {
           {Object.entries({
             "/": "Home",
             "/#registration": "Registration",
-            ...(desktop
-              ? { "/#quick-services": "Quick Services" }
-              : { "/contact": "Contact Us" }),
+            "/#quick-services": "Quick Services",
             "/#how": "How It Works",
             "/#faq": "FAQs",
           }).map(([url, title]) => (
@@ -153,48 +144,16 @@ export function Header({ user, path, onLogin }: any) {
               {title}
             </a>
           ))}
-          {desktop && (
-            <a
-              className={styles.support}
-              href="/contact"
-              aria-current={path === "/contact" ? "page" : undefined}
-            >
-              <Headphones size={18} aria-hidden />
-              Contact Us
-            </a>
-          )}
         </nav>
         <div className={styles.account}>
-          {user ? (
-            <button
-              type="button"
-              className="outlineBtn"
-              aria-label="Logout"
-              title="Logout"
-              onClick={logout}
-            >
-              <LogOut size={17} aria-hidden />
-            </button>
-          ) : (
-            <a
-              className="btn"
-              href="/login"
-              aria-label="Login"
-              aria-haspopup={onLogin ? "dialog" : undefined}
-              onClick={
-                onLogin
-                  ? (event) => {
-                      event.preventDefault();
-                      setOpen(false);
-                      onLogin();
-                    }
-                  : undefined
-              }
-            >
-              <UserRound size={18} aria-hidden />
-              <span>Login</span>
-            </a>
-          )}
+          <a
+            className="btn"
+            href="/contact"
+            aria-current={path === "/contact" ? "page" : undefined}
+          >
+            <Headphones size={18} aria-hidden />
+            Contact Us
+          </a>
           <button
             type="button"
             ref={menuButton}
@@ -212,21 +171,7 @@ export function Header({ user, path, onLogin }: any) {
   );
 }
 
-type ServiceAccess = { requireLogin?: (service: string) => void };
-
-function serviceLink(url: string, requireLogin: ServiceAccess["requireLogin"]) {
-  if (!requireLogin) return { href: url };
-  return {
-    href: "/login",
-    "aria-haspopup": "dialog" as const,
-    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
-      event.preventDefault();
-      requireLogin(url);
-    },
-  };
-}
-
-export function QuickServices({ requireLogin }: ServiceAccess) {
+export function QuickServices() {
   const strip = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -269,11 +214,8 @@ export function QuickServices({ requireLogin }: ServiceAccess) {
         <ChevronLeft size={19} />
       </button>
       <div className={styles.quick} ref={strip}>
-        {quickServices.map(({ title, icon: Icon, url, public: isPublic }) => (
-          <a
-            key={title}
-            {...serviceLink(url, isPublic ? undefined : requireLogin)}
-          >
+        {quickServices.map(({ title, icon: Icon, url }) => (
+          <a key={title} href={url}>
             <Icon aria-hidden size={19} />
             {title}
           </a>
@@ -329,7 +271,7 @@ function Hero() {
   );
 }
 
-export function Services({ requireLogin }: ServiceAccess) {
+export function Services() {
   return (
     <div className={styles.services}>
       <section id="registration" aria-labelledby="registration-title">
@@ -343,7 +285,7 @@ export function Services({ requireLogin }: ServiceAccess) {
                 key={title}
                 {...(cardDisabled
                   ? { role: "link", "aria-disabled": true }
-                  : serviceLink(url, requireLogin))}
+                  : { href: url })}
                 aria-label={title}
               >
                 <div>
@@ -419,7 +361,7 @@ export function FAQ() {
         ],
         [
           "Where can I find my application number?",
-          "Sign in and open My Applications to find your application number.",
+          "Open My Applications in the browser you used to apply.",
         ],
       ].map(([question, answer]) => (
         <details key={question}>
@@ -431,11 +373,11 @@ export function FAQ() {
   );
 }
 
-export function Home({ requireLogin }: ServiceAccess) {
+export function Home() {
   return (
     <>
       <Hero />
-      <Services requireLogin={requireLogin} />
+      <Services />
       <How />
       <LatestUpdates />
       <FAQ />
@@ -466,7 +408,6 @@ export function Footer() {
         ["Applications", "/dashboard/applications"],
         ["Certificates", "/dashboard/certificates"],
         ["Payments", "/dashboard/payments"],
-        ["Profile", "/dashboard/profile"],
       ],
     },
     {
@@ -475,7 +416,7 @@ export function Footer() {
         ["How it works", "/#how"],
         ["FAQs", "/#faq"],
         ["What’s New", "/updates"],
-        ["My account", "/dashboard"],
+        ["Dashboard", "/dashboard"],
       ],
     },
   ];

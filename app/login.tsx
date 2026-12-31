@@ -9,7 +9,6 @@ import {
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { run } from "./client";
-import { demo, demoLogin } from "./demo";
 import styles from "./login.module.css";
 
 type Credentials = {
@@ -19,59 +18,26 @@ type Credentials = {
 };
 
 export function Login({
-  admin = false,
   submit,
   staffChallenge,
-  registeredEmail,
-  onRegister,
 }: {
-  admin?: boolean;
   submit: (data: Credentials) => Promise<void>;
   staffChallenge: boolean;
-  registeredEmail?: string;
-  onRegister?: () => void;
 }) {
   const [visible, setVisible] = useState(false);
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { isReady, isSubmitting },
-  } = useForm<Credentials>({ defaultValues: { email: registeredEmail || "" } });
+  } = useForm<Credentials>();
   const content = (
     <div className={styles.content}>
-      <h1>
-        {admin ? "Admin login" : registeredEmail ? "Account created" : "Login"}
-      </h1>
+      <h1>Admin login</h1>
       <p>
-        {admin
-          ? staffChallenge
-            ? "Enter the code from your authenticator app to continue."
-            : "Sign in to the Udyamseva admin dashboard."
-          : registeredEmail
-            ? "Enter the password you chose when you registered."
-            : demo
-              ? "Use your registered email or try the demo account."
-              : "Sign in with the email and password you used to register."}
+        {staffChallenge
+          ? "Enter the code from your authenticator app to continue."
+          : "Sign in to the Udyamseva admin dashboard."}
       </p>
-      {demo && !registeredEmail && !staffChallenge && (
-        <div className={styles.demoAccount}>
-          <div>
-            <span>{demoLogin.email}</span>
-            <span>{demoLogin.password}</span>
-          </div>
-          <button
-            type="button"
-            disabled={!isReady || isSubmitting}
-            onClick={() => {
-              setValue("email", demoLogin.email);
-              setValue("password", demoLogin.password);
-            }}
-          >
-            Fill demo details
-          </button>
-        </div>
-      )}
       <form
         method="post"
         onSubmit={handleSubmit((data) => run(() => submit(data), ""))}
@@ -93,7 +59,7 @@ export function Login({
         <div>
           <div className={styles.row}>
             <label htmlFor="login-password">Password</label>
-            {!demo && <a href="/forgot">Forgot password?</a>}
+            <a href="/forgot">Forgot password?</a>
           </div>
           <div className={styles.field}>
             <LockKeyhole size={19} aria-hidden />
@@ -135,55 +101,20 @@ export function Login({
           <ArrowRight size={19} aria-hidden />
         </button>
       </form>
-      {admin ? (
-        <p className={styles.signup}>
-          <a href="/">Back to website</a>
-        </p>
-      ) : (
-        <p className={styles.signup}>
-          New to Udyamseva?{" "}
-          {onRegister ? (
-            <button type="button" className={styles.link} onClick={onRegister}>
-              Create account
-            </button>
-          ) : (
-            <a href="/register">Create account</a>
-          )}
-        </p>
-      )}
+      <p className={styles.signup}>
+        <a href="/">Back to website</a>
+      </p>
       <div className={styles.legal}>
         <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
       </div>
     </div>
   );
-  if (onRegister) return content;
   return (
-    <section
-      className={styles.screen}
-      style={admin ? { minHeight: "100dvh" } : undefined}
-    >
+    <section className={styles.screen} style={{ minHeight: "100dvh" }}>
       <div className={styles.card}>
         <div className={styles.art}>
-          {admin ? (
-            <>
-              <p>Udyamseva</p>
-              <span>
-                Review applications, manage accounts and track payments.
-              </span>
-            </>
-          ) : (
-            <>
-              <p>
-                Your certificates,
-                <br />
-                all in one place.
-              </p>
-              <span>
-                Track applications, download certificates and verify documents
-                with Udyamseva.
-              </span>
-            </>
-          )}
+          <p>Udyamseva</p>
+          <span>Review applications, manage accounts and track payments.</span>
         </div>
         {content}
       </div>

@@ -223,7 +223,7 @@ test.runIf(process.env.INTEGRATION === "1")(
       .set("Cookie", admin)
       .expect(200);
     const tracking = { number: " " + draft.body.number.toLowerCase() + " " };
-    await post("/applications/track").send(tracking).expect(401);
+    await post("/applications/track").send(tracking).expect(200, { application: null });
     await post("/applications/track", admin)
       .send(tracking)
       .expect(200, { application: null });

@@ -626,11 +626,11 @@ function ApplicantDetails({
 
 export function RegistrationForm({
   path,
-  user,
+  user = { name: "", mobile: "", email: "" },
   correction,
 }: {
   path: RegistrationPath;
-  user: Contact;
+  user?: Contact;
   correction?: Correction;
 }) {
   // Dependent fields and local review require the browser event handlers.
@@ -818,7 +818,7 @@ export function RegistrationForm({
             {correction
               ? "Submit your changes for review. No additional payment is required."
               : service
-                ? "Only continue to payment if you want to submit these details for private assistance."
+                ? "Only continue to payment if you want to submit these details for private assistance. Use this browser to access your application and keep its cookies."
                 : "Your details stay on this page."}
           </p>
         </div>

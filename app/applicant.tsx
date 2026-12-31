@@ -34,7 +34,7 @@ export function ApplicantForm({
     <div className="applicant">
       <p>
         Fields marked * are required. Only share information relevant to your
-        certificate. These changes won’t update your profile.
+        certificate.
       </p>
       {sections.map(({ title, fields }, i) => {
         const Icon = icons[i];

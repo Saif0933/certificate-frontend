@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, FileSearch, Search } from "lucide-react";
 import { date, label, post } from "./client";
-import { Welcome } from "./welcome";
 
 type TrackedApplication = {
   id: string;
@@ -23,21 +22,15 @@ function statusText(application: TrackedApplication) {
   return label(application.status);
 }
 
-export function TrackApplication({
-  signedIn,
-  loading,
-}: {
-  signedIn: boolean;
-  loading: boolean;
-}) {
+export function TrackApplication() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [number, setNumber] = useState("");
-  const [login, setLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TrackedApplication | null>(null);
   const [error, setError] = useState("");
 
   async function checkStatus() {
-    setLogin(false);
     setBusy(true);
     setError("");
     setResult(null);
@@ -46,7 +39,7 @@ export function TrackApplication({
       if (application) setResult(application);
       else
         setError(
-          "No application found in this account. Check the tracking number and try again.",
+          "No application found in this browser. Check the tracking number or contact us for help.",
         );
     } catch {
       setError("We couldn't check your application. Please try again.");
@@ -65,22 +58,15 @@ export function TrackApplication({
         />
         <h1>Track Application</h1>
         <p className="text-slate-600">
-          Use the application number shown on your payment screen.{" "}
-          {signedIn ? (
-            <>
-              You can also find it in{" "}
-              <a href="/dashboard/applications">My applications</a>.
-            </>
-          ) : (
-            "To see your status, sign in with the account you used to apply."
-          )}
+          Use the same browser you applied with. Find your tracking number on
+          the payment screen or in{" "}
+          <a href="/dashboard/applications">My applications</a>.
         </p>
         <form
           className="grid gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (!number.trim()) return setError("Enter your tracking number.");
-            if (!signedIn) return setLogin(true);
             void checkStatus();
           }}
         >
@@ -93,7 +79,7 @@ export function TrackApplication({
               spellCheck={false}
               required
               maxLength={64}
-              disabled={loading}
+              disabled={!ready}
               readOnly={busy}
               value={number}
               onChange={(event) => {
@@ -105,7 +91,7 @@ export function TrackApplication({
             <button
               className="shrink-0"
               type="submit"
-              disabled={loading || busy}
+              disabled={!ready || busy}
             >
               <Search size={18} aria-hidden />
               {busy ? "Checking…" : "Check Status"}
@@ -135,9 +121,6 @@ export function TrackApplication({
           </div>
         )}
       </div>
-      {login && (
-        <Welcome onDismiss={() => setLogin(false)} onSignedIn={checkStatus} />
-      )}
     </section>
   );
 }
